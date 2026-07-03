@@ -1,0 +1,21 @@
+{{define "title"}}Jobs{{end}}
+{{define "content"}}
+<h1>Job Listings</h1>
+{{if .Jobs}}
+<div class="job-list">
+    {{range .Jobs}}
+    <div class="job-card">
+        <h2>{{.Title}}</h2>
+        <p class="company">{{.Company}}</p>
+        <p class="location">{{.Location}}</p>
+        <p class="description">{{.Description}}</p>
+        {{if .URL}}<a href="{{.URL}}" target="_blank" class="btn btn-sm">View Listing</a>{{end}}
+        <p class="meta">Added: {{.CreatedAt.Format "Jan 02, 2006"}}</p>
+    </div>
+    {{end}}
+</div>
+{{else}}
+<p>No jobs found. Add some via the API.</p>
+{{end}}
+{{end}}
+{{template "layout" .}}

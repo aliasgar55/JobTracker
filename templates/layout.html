@@ -1,0 +1,31 @@
+{{define "layout"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{template "title" .}} - LinkedIn Jobs</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="brand">LinkedIn Jobs</a>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/jobs">Jobs</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="container">
+        {{template "content" .}}
+    </main>
+    <footer class="footer">
+        <div class="container">
+            <p>LinkedIn Jobs Tracker</p>
+        </div>
+    </footer>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
+{{end}}
