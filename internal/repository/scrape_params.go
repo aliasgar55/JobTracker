@@ -19,6 +19,17 @@ func (r *ScrapeParamsRepository) FindAll() ([]models.ScrapeParams, error) {
 	return params, err
 }
 
+func (r *ScrapeParamsRepository) FindActive() ([]models.ScrapeParams, error) {
+	var params []models.ScrapeParams
+	err := r.db.Where("active = ?", true).Find(&params).Error
+	return params, err
+}
+
+func (r *ScrapeParamsRepository) ToggleActive(id uint) error {
+	return r.db.Model(&models.ScrapeParams{}).Where("id = ?", id).
+		Update("active", gorm.Expr("NOT active")).Error
+}
+
 func (r *ScrapeParamsRepository) FindByID(id uint) (*models.ScrapeParams, error) {
 	var params models.ScrapeParams
 	err := r.db.First(&params, id).Error

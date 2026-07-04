@@ -77,6 +77,8 @@ type ScrapeParams struct {
 	SortBy              SortBy          `json:"sort_by" gorm:"size:10"`
 	Limit               uint            `json:"limit" gorm:"default:25"`
 	Page                uint            `json:"page" gorm:"default:0"`
+	GeoId               string           `json:"geo_id" gorm:"size:255"`
 	HasVerification     BoolFilter `json:"has_verification" gorm:"size:5"`
 	Under10Applications BoolFilter `json:"under_10_applications" gorm:"size:5"`
+	Active              bool        `json:"active" gorm:"default:true"`
 }

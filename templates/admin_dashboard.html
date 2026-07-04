@@ -1,0 +1,71 @@
+{{define "title"}}Admin - Dashboard{{end}}
+{{define "content"}}
+<div class="mb-4">
+    <h1 class="h2 fw-bold">Dashboard</h1>
+    <p class="text-muted">Overview of your LinkedIn Jobs scraping system.</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-briefcase-fill text-primary fs-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted small mb-0">Total Jobs</p>
+                        <h3 class="fw-bold mb-0">{{.TotalJobs}}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-success bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-robot text-success fs-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted small mb-0">Active Scrapers</p>
+                        <h3 class="fw-bold mb-0">{{.ActiveScrapers}}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-danger bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-exclamation-triangle text-danger fs-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted small mb-0">Errors (24h)</p>
+                        <h3 class="fw-bold mb-0">{{.RecentErrors}}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <h5 class="fw-bold mb-3">Quick Actions</h5>
+        <div class="d-flex gap-2">
+            <a href="/admin/scrape-config" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>New Scraper
+            </a>
+            <form method="POST" action="/api/v1/internal/scrap" class="d-inline">
+                <button type="submit" class="btn btn-outline-success">
+                    <i class="bi bi-play-fill me-1"></i>Run All Scrapers
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{{end}}

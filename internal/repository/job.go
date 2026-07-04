@@ -3,6 +3,7 @@ package repository
 import (
 	"github.com/ali/linkedin-jobs/internal/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type JobRepository struct {
@@ -15,7 +16,7 @@ func NewJobRepository(db *gorm.DB) *JobRepository {
 
 func (r *JobRepository) FindAll() ([]models.Job, error) {
 	var jobs []models.Job
-	err := r.db.Order("created_at desc").Find(&jobs).Error
+	err := r.db.Order("ago_time desc").Find(&jobs).Error
 	return jobs, err
 }
 
@@ -27,6 +28,15 @@ func (r *JobRepository) FindByID(id uint) (*models.Job, error) {
 
 func (r *JobRepository) Create(job *models.Job) error {
 	return r.db.Create(job).Error
+}
+
+func (r *JobRepository) CreateBatches(jobs []models.Job) (int64, error) {
+	result  := r.db.Clauses(
+		clause.OnConflict{DoNothing: true},
+	).CreateInBatches(
+		jobs, 100,
+	)
+	return result.RowsAffected, result.Error
 }
 
 func (r *JobRepository) Update(job *models.Job) error {

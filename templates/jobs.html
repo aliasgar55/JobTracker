@@ -1,21 +1,105 @@
 {{define "title"}}Jobs{{end}}
 {{define "content"}}
-<h1>Job Listings</h1>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 fw-bold">Job Listings</h1>
+        <p class="text-muted mb-0">{{len .Jobs}} jobs found</p>
+    </div>
+    <a href="/admin/scrape-config" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Scraper
+    </a>
+</div>
+
+<!-- Search, Filter & Sort -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="/jobs" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" name="q" value="{{.Query}}" placeholder="Job title, company, location...">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Sort By</label>
+                <select class="form-select" name="sort">
+                    <option value="recent" {{if eq .Sort "recent"}}selected{{end}}>Most Recent</option>
+                    <option value="added" {{if eq .Sort "added"}}selected{{end}}>Recently Added</option>
+                    <option value="oldest" {{if eq .Sort "oldest"}}selected{{end}}>Oldest</option>
+                    <option value="company" {{if eq .Sort "company"}}selected{{end}}>Company</option>
+                    <option value="location" {{if eq .Sort "location"}}selected{{end}}>Location</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Posted</label>
+                <select class="form-select" name="posted">
+                    <option value="" {{if eq .Posted ""}}selected{{end}}>Any time</option>
+                    <option value="24h" {{if eq .Posted "24h"}}selected{{end}}>Last 24 hours</option>
+                    <option value="week" {{if eq .Posted "week"}}selected{{end}}>Last week</option>
+                    <option value="month" {{if eq .Posted "month"}}selected{{end}}>Last month</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Location</label>
+                <input type="text" class="form-control" name="location" value="{{.Location}}" placeholder="Filter location">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel me-1"></i>Apply
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{if .Jobs}}
-<div class="job-list">
+<div class="row g-3">
     {{range .Jobs}}
-    <div class="job-card">
-        <h2>{{.Title}}</h2>
-        <p class="company">{{.Company}}</p>
-        <p class="location">{{.Location}}</p>
-        <p class="description">{{.Description}}</p>
-        {{if .URL}}<a href="{{.URL}}" target="_blank" class="btn btn-sm">View Listing</a>{{end}}
-        <p class="meta">Added: {{.CreatedAt.Format "Jan 02, 2006"}}</p>
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="d-flex gap-3">
+                        {{if .CompanyLogo}}
+                        {{if .JobUrl}}<a href="{{.JobUrl}}" target="_blank">{{end}}
+                        <img src="{{.CompanyLogo}}" alt="{{.Company}}" class="rounded" style="width: 48px; height: 48px; object-fit: contain;">
+                        {{if .JobUrl}}</a>{{end}}
+                        {{else}}
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                            <i class="bi bi-building text-muted"></i>
+                        </div>
+                        {{end}}
+                        <div>
+                            <h5 class="card-title fw-bold text-primary mb-1">
+                                {{if .JobUrl}}<a href="{{.JobUrl}}" target="_blank" class="text-decoration-none">{{.Position}}</a>{{else}}{{.Position}}{{end}}
+                            </h5>
+                            <p class="fw-semibold mb-1">
+                                {{if .CompanyUrl}}<a href="{{.CompanyUrl}}" target="_blank" class="text-decoration-none text-dark">{{.Company}}</a>{{else}}{{.Company}}{{end}}
+                            </p>
+                            <p class="text-muted small mb-2">
+                                <i class="bi bi-geo-alt me-1"></i>{{.Location}}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 flex-wrap mt-2">
+                    {{if .Salary}}<span class="badge bg-success-subtle text-success"><i class="bi bi-cash me-1"></i>{{.Salary}}</span>{{end}}
+                    {{if .BenefitText}}<span class="badge bg-info-subtle text-info"><i class="bi bi-star me-1"></i>{{.BenefitText}}</span>{{end}}
+                    {{if not .AgoTime.IsZero}}<span class="badge bg-secondary-subtle text-secondary"><i class="bi bi-clock me-1"></i>{{.AgoTime.Format "Jan 02, 2006 15:04"}}</span>{{end}}
+                </div>
+                <div class="mt-3 pt-2 border-top">
+                    {{if not .AgoTime.IsZero}}<small class="text-muted">Posted: {{timeAgo .AgoTime}}</small>{{end}}
+                </div>
+            </div>
+        </div>
     </div>
     {{end}}
 </div>
 {{else}}
-<p>No jobs found. Add some via the API.</p>
+<div class="text-center py-5">
+    <i class="bi bi-inbox display-1 text-muted"></i>
+    <p class="text-muted mt-3">No jobs found matching your criteria.</p>
+</div>
 {{end}}
 {{end}}
-{{template "layout" .}}

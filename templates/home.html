@@ -1,9 +1,15 @@
 {{define "title"}}Home{{end}}
 {{define "content"}}
-<div class="hero">
-    <h1>LinkedIn Jobs Tracker</h1>
-    <p>Track and manage job listings from LinkedIn.</p>
-    <a href="/jobs" class="btn">View Jobs</a>
+<div class="text-center py-5">
+    <h1 class="display-4 fw-bold text-primary mb-3">LinkedIn Jobs Tracker</h1>
+    <p class="lead text-muted mb-4 mx-auto" style="max-width: 500px;">Automatically scrape and track job listings from LinkedIn. Set up your search criteria and let the system do the work.</p>
+    <div class="d-flex gap-3 justify-content-center">
+        <a href="/jobs" class="btn btn-primary btn-lg px-4">
+            <i class="bi bi-search me-2"></i>View Jobs
+        </a>
+        <a href="/admin" class="btn btn-outline-primary btn-lg px-4">
+            <i class="bi bi-gear me-2"></i>Create Scraper
+        </a>
+    </div>
 </div>
 {{end}}
-{{template "layout" .}}

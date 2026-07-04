@@ -4,6 +4,8 @@ import (
 	"net/http"
 
 	"github.com/ali/linkedin-jobs/internal/handlers"
+	"github.com/ali/linkedin-jobs/internal/repository"
+	"github.com/ali/linkedin-jobs/internal/services"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"gorm.io/gorm"
@@ -16,8 +18,14 @@ func New(db *gorm.DB) http.Handler {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 
-	pageHandler := handlers.NewPageHandler(db)
-	apiHandler := handlers.NewAPIHandler(db)
+	jobRepo := repository.NewJobRepository(db)
+	scrapRepo := repository.NewScrapeParamsRepository(db)
+	companyRepo := repository.NewCompanyRepository(db)
+	scrapStatsRepo := repository.NewScrapeStatsRepository(db)
+	crawler := services.NewScraper()
+
+	pageHandler := handlers.NewPageHandler(db, scrapRepo)
+	scraperHandler := handlers.NewJobScraperHandler(jobRepo, scrapRepo, scrapStatsRepo, companyRepo, crawler)
 
 	// Static files
 	fs := http.FileServer(http.Dir("static"))
@@ -27,17 +35,17 @@ func New(db *gorm.DB) http.Handler {
 	r.Get("/", pageHandler.Home)
 	r.Get("/jobs", pageHandler.Jobs)
 
+	// Admin routes
+	r.Get("/admin", pageHandler.Admin)
+	r.Get("/admin/scrape-config", scraperHandler.ScrapeConfig)
+	r.Get("/admin/errors", pageHandler.Errors)
+	r.Post("/admin/scrape-params", scraperHandler.CreateScrapeParams)
+	r.Post("/admin/scrape-params/{id}/toggle", scraperHandler.ToggleScrapeParams)
+
 	// API routes
-	r.Route("/api/v1", func(r chi.Router) {
-		r.Get("/jobs", apiHandler.ListJobs)
-		r.Post("/jobs", apiHandler.CreateJob)
-		r.Get("/jobs/{id}", apiHandler.GetJob)
-		r.Put("/jobs/{id}", apiHandler.UpdateJob)
-		r.Delete("/jobs/{id}", apiHandler.DeleteJob)
-	})
 
 	r.Route("/api/v1/internal", func(r chi.Router) {
-		r.Get("/scrap", apiHandler.ScrapJobs)
+		r.Post("/scrap", scraperHandler.StartScrap)
 	})
 
 	return r

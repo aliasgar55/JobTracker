@@ -12,6 +12,7 @@ import (
 	"github.com/ali/linkedin-jobs/internal/config"
 	"github.com/ali/linkedin-jobs/internal/database"
 	"github.com/ali/linkedin-jobs/internal/models"
+	"github.com/ali/linkedin-jobs/internal/repository"
 	"github.com/ali/linkedin-jobs/internal/router"
 	"github.com/joho/godotenv"
 )
@@ -27,9 +28,11 @@ func main() {
 	}
 
 	// Auto migrate all models
-	if err := db.AutoMigrate(&models.Job{}, &models.ScrapeParams{}); err != nil {
+	if err := db.AutoMigrate(&models.Company{}, &models.Job{}, &models.ScrapeParams{}, &models.ScrapeStats{}, &models.AppError{}); err != nil {
 		log.Fatalf("failed to migrate database: %v", err)
 	}
+
+	repository.InitAppErrorRepo(db)
 
 	r := router.New(db)
 
