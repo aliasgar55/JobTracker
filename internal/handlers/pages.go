@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/ali/linkedin-jobs/internal/models"
@@ -29,10 +30,19 @@ var funcMap = template.FuncMap{
 			return fmt.Sprintf("%d days ago", int(diff.Hours()/24))
 		case diff < 30*24*time.Hour:
 			return fmt.Sprintf("%d weeks ago", int(diff.Hours()/(24*7)))
-		default:
-			return t.Format("Jan 02, 2006")
-		}
-	},
+    default:
+      return t.Format("Jan 02, 2006")
+    }
+  },
+  "sub": func(a, b int) int { return a - b },
+  "add": func(a, b int) int { return a + b },
+  "seq": func(start, end int) []int {
+    var s []int
+    for i := start; i <= end; i++ {
+      s = append(s, i)
+    }
+    return s
+  },
 }
 
 type PageHandler struct {
@@ -69,7 +79,9 @@ func (h *PageHandler) Jobs(w http.ResponseWriter, r *http.Request) {
 	sort := r.URL.Query().Get("sort")
 	posted := r.URL.Query().Get("posted")
 	location := r.URL.Query().Get("location")
+	companyID := r.URL.Query().Get("company")
 	pageStr := r.URL.Query().Get("page")
+	perPageStr := r.URL.Query().Get("perPage")
 
 	if sort == "" {
 		sort = "recent"
@@ -79,7 +91,10 @@ func (h *PageHandler) Jobs(w http.ResponseWriter, r *http.Request) {
 	if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
 		page = p
 	}
-	perPage := 20
+	perPage := 50
+	if pp, err := strconv.Atoi(perPageStr); err == nil && (pp == 10 || pp == 20 || pp == 50 || pp == 100) {
+		perPage = pp
+	}
 	offset := (page - 1) * perPage
 
 	db := h.db.Model(&models.Job{})
@@ -91,6 +106,12 @@ func (h *PageHandler) Jobs(w http.ResponseWriter, r *http.Request) {
 
 	if location != "" {
 		db = db.Where("location ILIKE ?", "%"+location+"%")
+	}
+
+	if companyID != "" {
+		if cid, err := strconv.ParseUint(companyID, 10, 64); err == nil {
+			db = db.Where("company_id = ?", cid)
+		}
 	}
 
 	if posted != "" {
@@ -140,6 +161,7 @@ func (h *PageHandler) Jobs(w http.ResponseWriter, r *http.Request) {
 		"Posted":     posted,
 		"Location":   location,
 		"Page":       page,
+		"PerPage":    perPage,
 		"TotalPages": totalPages,
 		"Total":      total,
 	}

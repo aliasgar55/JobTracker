@@ -10,7 +10,7 @@ type Job struct {
 	gorm.Model
 	JobId            string     `json:"job_id" gorm:"uniqueIndex;size:255"`
 	Position         string     `json:"position" gorm:"type:text"`
-	CompanyID        uint       `json:"company_id"`
+	CompanyID        uint       `json:"company_id" gorm:"index"`
 	CompanyRef       Company    `json:"company_ref" gorm:"foreignKey:CompanyID"`
 	Company          string     `json:"company" gorm:"type:text"`
 	CompanyUrl       string     `json:"company_url" gorm:"type:text"`

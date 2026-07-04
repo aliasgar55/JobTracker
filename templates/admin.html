@@ -170,6 +170,7 @@
             {{if .Params}}
             <div class="d-flex flex-column gap-3">
                 {{range .Params}}
+                {{$stats := index $.Stats .ID}}
                 <div class="card border-0 shadow-sm {{if not .Active}}opacity-50{{end}}">
                     <div class="card-body p-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
@@ -197,6 +198,32 @@
                                 {{if .Active}}Active{{else}}Disabled{{end}}
                             </span>
                         </div>
+                        {{if $stats.ID}}
+                        <hr class="my-2">
+                        <div class="small text-muted">
+                            <div class="d-flex justify-content-between">
+                                <span>Last Run</span>
+                                <span class="badge {{if eq $stats.Status "success"}}bg-success-subtle text-success{{else if eq $stats.Status "failed"}}bg-danger-subtle text-danger{{else}}bg-warning-subtle text-warning{{end}}">
+                                    {{$stats.Status}}
+                                </span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span>Jobs Found / Saved</span>
+                                <span class="fw-medium">{{$stats.JobsFound}} / {{$stats.JobsSaved}}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span>Pages Scraped</span>
+                                <span class="fw-medium">{{$stats.PagesScraped}}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span>Started</span>
+                                <span class="fw-medium">{{$stats.StartedAt.Format "Jan 02, 15:04"}}</span>
+                            </div>
+                            {{if $stats.ErrorMessage}}
+                            <div class="mt-1 text-danger small">{{$stats.ErrorMessage}}</div>
+                            {{end}}
+                        </div>
+                        {{end}}
                     </div>
                 </div>
                 {{end}}

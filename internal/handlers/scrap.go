@@ -131,9 +131,20 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 
 func (h *JobScraperHandler) ScrapeConfig(w http.ResponseWriter, r *http.Request) {
 	params, _ := h.scrapRepo.FindAll()
+
+	// Get latest stats for each param
+	statsMap := make(map[uint]models.ScrapeStats)
+	for _, p := range params {
+		stats, err := h.scrapStatsRepo.FindByParamsID(p.ID)
+		if err == nil && len(stats) > 0 {
+			statsMap[p.ID] = stats[0]
+		}
+	}
+
 	data := map[string]any{
 		"ActivePage": "scrape-config",
 		"Params":     params,
+		"Stats":      statsMap,
 	}
 	renderAdminTemplate(w, "admin.html", data)
 }

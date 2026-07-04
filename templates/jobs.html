@@ -44,7 +44,16 @@
                 <label class="form-label small fw-semibold">Location</label>
                 <input type="text" class="form-control" name="location" value="{{.Location}}" placeholder="Filter location">
             </div>
-            <div class="col-md-2">
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Per Page</label>
+                <select class="form-select" name="perPage">
+                    <option value="10" {{if eq .PerPage 10}}selected{{end}}>10</option>
+                    <option value="20" {{if eq .PerPage 20}}selected{{end}}>20</option>
+                    <option value="50" {{if eq .PerPage 50}}selected{{end}}>50</option>
+                    <option value="100" {{if eq .PerPage 100}}selected{{end}}>100</option>
+                </select>
+            </div>
+            <div class="col-md-1">
                 <button type="submit" class="btn btn-primary w-100">
                     <i class="bi bi-funnel me-1"></i>Apply
                 </button>
@@ -75,7 +84,7 @@
                                 {{if .JobUrl}}<a href="{{.JobUrl}}" target="_blank" class="text-decoration-none">{{.Position}}</a>{{else}}{{.Position}}{{end}}
                             </h5>
                             <p class="fw-semibold mb-1">
-                                {{if .CompanyUrl}}<a href="{{.CompanyUrl}}" target="_blank" class="text-decoration-none text-dark">{{.Company}}</a>{{else}}{{.Company}}{{end}}
+                                {{if .CompanyUrl}}<a href="{{.CompanyUrl}}" target="_blank" class="text-decoration-none text-dark">{{.Company}} <i class="bi bi-box-arrow-up-right small text-muted"></i></a>{{else}}{{.Company}}{{end}}
                             </p>
                             <p class="text-muted small mb-2">
                                 <i class="bi bi-geo-alt me-1"></i>{{.Location}}
@@ -96,6 +105,26 @@
     </div>
     {{end}}
 </div>
+
+{{if gt .TotalPages 1}}
+<nav class="mt-4">
+    <div class="d-flex justify-content-center align-items-center gap-3">
+        {{if gt .Page 1}}
+        <a href="/jobs?q={{.Query}}&sort={{.Sort}}&posted={{.Posted}}&location={{.Location}}&perPage={{.PerPage}}&page={{sub .Page 1}}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-chevron-left me-1"></i>Prev
+        </a>
+        {{end}}
+        <span class="text-muted small">Page {{.Page}} of {{.TotalPages}}</span>
+        {{if lt .Page .TotalPages}}
+        <a href="/jobs?q={{.Query}}&sort={{.Sort}}&posted={{.Posted}}&location={{.Location}}&perPage={{.PerPage}}&page={{add .Page 1}}" class="btn btn-outline-primary btn-sm">
+            Next<i class="bi bi-chevron-right ms-1"></i>
+        </a>
+        {{end}}
+    </div>
+    <p class="text-center text-muted small mt-2">{{.Total}} jobs total</p>
+</nav>
+{{end}}
+
 {{else}}
 <div class="text-center py-5">
     <i class="bi bi-inbox display-1 text-muted"></i>

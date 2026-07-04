@@ -25,6 +25,7 @@ func New(db *gorm.DB) http.Handler {
 	crawler := services.NewScraper()
 
 	pageHandler := handlers.NewPageHandler(db, scrapRepo)
+	companyHandler := handlers.NewCompanyHandler(companyRepo)
 	scraperHandler := handlers.NewJobScraperHandler(jobRepo, scrapRepo, scrapStatsRepo, companyRepo, crawler)
 
 	// Static files
@@ -34,13 +35,16 @@ func New(db *gorm.DB) http.Handler {
 	// Page routes
 	r.Get("/", pageHandler.Home)
 	r.Get("/jobs", pageHandler.Jobs)
+	r.Get("/companies", companyHandler.Companies)
 
-	// Admin routes
-	r.Get("/admin", pageHandler.Admin)
-	r.Get("/admin/scrape-config", scraperHandler.ScrapeConfig)
-	r.Get("/admin/errors", pageHandler.Errors)
-	r.Post("/admin/scrape-params", scraperHandler.CreateScrapeParams)
-	r.Post("/admin/scrape-params/{id}/toggle", scraperHandler.ToggleScrapeParams)
+  // Admin routes
+  r.Get("/admin", pageHandler.Admin)
+  r.Get("/admin/scrape-config", scraperHandler.ScrapeConfig)
+  r.Get("/admin/errors", pageHandler.Errors)
+  r.Get("/admin/companies", companyHandler.AdminCompanies)
+  r.Post("/admin/companies/{id}", companyHandler.Action)
+  r.Post("/admin/scrape-params", scraperHandler.CreateScrapeParams)
+  r.Post("/admin/scrape-params/{id}/toggle", scraperHandler.ToggleScrapeParams)
 
 	// API routes
 
