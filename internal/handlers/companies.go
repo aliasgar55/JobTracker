@@ -20,7 +20,7 @@ func (h *CompanyHandler) Companies(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query().Get("q")
 	sort := r.URL.Query().Get("sort")
 	if sort == "" {
-		sort = "name"
+		sort = "recent"
 	}
 	companies, _ := h.companyRepo.SearchWithStats(query, sort)
 	data := map[string]interface{}{

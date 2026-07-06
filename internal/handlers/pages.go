@@ -43,6 +43,14 @@ var funcMap = template.FuncMap{
     }
     return s
   },
+  "contains": func(slice []string, val string) bool {
+    for _, s := range slice {
+      if s == val {
+        return true
+      }
+    }
+    return false
+  },
 }
 
 type PageHandler struct {
@@ -101,7 +109,7 @@ func (h *PageHandler) Jobs(w http.ResponseWriter, r *http.Request) {
 
 	if query != "" {
 		search := "%" + query + "%"
-		db = db.Where("position ILIKE ? OR company ILIKE ? OR location ILIKE ?", search, search, search)
+		db = db.Where("position ILIKE ? OR company ILIKE ?", search, search)
 	}
 
 	if location != "" {
@@ -147,24 +155,28 @@ func (h *PageHandler) Jobs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var jobs []models.Job
-	db.Offset(offset).Limit(perPage).Find(&jobs)
+
+	db.Select("id, job_id, position, company, company_url, company_logo, company_id, location, salary, benefit_text, job_url, ago_time, ago_text, scraper_id, is_viewed", "created_at").Preload("ScraperRef", func(db *gorm.DB) *gorm.DB {
+		return db.Select("id, title")
+	}).Offset(offset).Limit(perPage).Find(&jobs)
 
 	totalPages := int(total) / perPage
 	if int(total)%perPage != 0 {
 		totalPages++
 	}
 
-	data := map[string]interface{}{
-		"Jobs":       jobs,
-		"Query":      query,
-		"Sort":       sort,
-		"Posted":     posted,
-		"Location":   location,
-		"Page":       page,
-		"PerPage":    perPage,
-		"TotalPages": totalPages,
-		"Total":      total,
-	}
+  data := map[string]any{
+    "Jobs":       jobs,
+    "Query":      query,
+    "Sort":       sort,
+    "Posted":     posted,
+    "Location":   location,
+    "Company":    companyID,
+    "Page":       page,
+    "PerPage":    perPage,
+    "TotalPages": totalPages,
+    "Total":      total,
+  }
 	renderTemplate(w, "jobs.html", data)
 }
 

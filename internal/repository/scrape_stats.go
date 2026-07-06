@@ -46,6 +46,10 @@ func (r *ScrapeStatsRepository) Fail(stats *models.ScrapeStats, errMsg string, p
 	return r.db.Save(stats).Error
 }
 
+func (r *ScrapeStatsRepository) SaveProgress(stats *models.ScrapeStats) error {
+	return r.db.Save(stats).Error
+}
+
 func (r *ScrapeStatsRepository) FindByParamsID(scrapeParamsID uint) ([]models.ScrapeStats, error) {
 	var stats []models.ScrapeStats
 	err := r.db.Where("scrape_params_id = ?", scrapeParamsID).Order("created_at desc").Limit(10).Find(&stats).Error

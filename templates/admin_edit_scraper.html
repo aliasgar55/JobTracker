@@ -1,0 +1,134 @@
+{{define "title"}}Admin - Edit Scraper{{end}}
+{{define "content"}}
+<div class="d-flex align-items-center mb-4">
+    <a href="/admin/scrape-config" class="btn btn-outline-secondary btn-sm me-3">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+        <h1 class="h2 fw-bold mb-0">Edit Scraper</h1>
+        <p class="text-muted mb-0">{{.Param.Title}}</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm" style="max-width: 700px;">
+    <div class="card-body p-4">
+        <form method="POST" action="/admin/scrape-params/{{.Param.ID}}/edit">
+            <div class="mb-3">
+                <label for="title" class="form-label fw-semibold">Title</label>
+                <input type="text" class="form-control" id="title" name="title" value="{{.Param.Title}}" required>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label for="keyword" class="form-label fw-semibold">Keyword</label>
+                    <input type="text" class="form-control" id="keyword" name="keyword" value="{{.Param.Keyword}}" required>
+                </div>
+                <div class="col-6">
+                    <label for="location" class="form-label fw-semibold">Location</label>
+                    <input type="text" class="form-control" id="location" name="location" value="{{.Param.Location}}">
+                </div>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label for="geo_id" class="form-label fw-semibold">Geo ID</label>
+                    <input type="text" class="form-control" id="geo_id" name="geo_id" value="{{.Param.GeoId}}">
+                </div>
+                <div class="col-6">
+                    <label for="date_since_posted" class="form-label fw-semibold">Date Posted</label>
+                    <select class="form-select" id="date_since_posted" name="date_since_posted">
+                        <option value="" {{if eq .Param.DateSincePosted ""}}selected{{end}}>Any time</option>
+                        <option value="r86400" {{if eq .Param.DateSincePosted "r86400"}}selected{{end}}>Past 24 hours</option>
+                        <option value="r604800" {{if eq .Param.DateSincePosted "r604800"}}selected{{end}}>Past week</option>
+                        <option value="r2592000" {{if eq .Param.DateSincePosted "r2592000"}}selected{{end}}>Past month</option>
+                    </select>
+                </div>
+            </div>
+
+            <hr class="my-3">
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Job Type</label>
+                <div class="d-flex flex-wrap gap-2">
+                    {{$jt := .Param.JobType}}
+                    <input type="checkbox" class="btn-check" id="jt-f" name="job_type" value="F" {{if contains $jt "F"}}checked{{end}}>
+                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-f">Full-time</label>
+                    <input type="checkbox" class="btn-check" id="jt-p" name="job_type" value="P" {{if contains $jt "P"}}checked{{end}}>
+                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-p">Part-time</label>
+                    <input type="checkbox" class="btn-check" id="jt-c" name="job_type" value="C" {{if contains $jt "C"}}checked{{end}}>
+                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-c">Contract</label>
+                    <input type="checkbox" class="btn-check" id="jt-t" name="job_type" value="T" {{if contains $jt "T"}}checked{{end}}>
+                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-t">Temporary</label>
+                    <input type="checkbox" class="btn-check" id="jt-i" name="job_type" value="I" {{if contains $jt "I"}}checked{{end}}>
+                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-i">Internship</label>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Work Mode</label>
+                <div class="d-flex flex-wrap gap-2">
+                    {{$rf := .Param.RemoteFilter}}
+                    <input type="checkbox" class="btn-check" id="rf-1" name="remote_filter" value="1" {{if contains $rf "1"}}checked{{end}}>
+                    <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-1">On-site</label>
+                    <input type="checkbox" class="btn-check" id="rf-2" name="remote_filter" value="2" {{if contains $rf "2"}}checked{{end}}>
+                    <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-2">Remote</label>
+                    <input type="checkbox" class="btn-check" id="rf-3" name="remote_filter" value="3" {{if contains $rf "3"}}checked{{end}}>
+                    <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-3">Hybrid</label>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Experience Level</label>
+                <div class="d-flex flex-wrap gap-2">
+                    {{$el := .Param.ExperienceLevel}}
+                    <input type="checkbox" class="btn-check" id="el-1" name="experience_level" value="1" {{if contains $el "1"}}checked{{end}}>
+                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-1">Internship</label>
+                    <input type="checkbox" class="btn-check" id="el-2" name="experience_level" value="2" {{if contains $el "2"}}checked{{end}}>
+                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-2">Entry level</label>
+                    <input type="checkbox" class="btn-check" id="el-3" name="experience_level" value="3" {{if contains $el "3"}}checked{{end}}>
+                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-3">Associate</label>
+                    <input type="checkbox" class="btn-check" id="el-4" name="experience_level" value="4" {{if contains $el "4"}}checked{{end}}>
+                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-4">Mid-Senior</label>
+                    <input type="checkbox" class="btn-check" id="el-5" name="experience_level" value="5" {{if contains $el "5"}}checked{{end}}>
+                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-5">Director</label>
+                    <input type="checkbox" class="btn-check" id="el-6" name="experience_level" value="6" {{if contains $el "6"}}checked{{end}}>
+                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-6">Executive</label>
+                </div>
+            </div>
+
+            <hr class="my-3">
+
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label for="salary" class="form-label fw-semibold">Minimum Salary</label>
+                    <select class="form-select" id="salary" name="salary">
+                        <option value="" {{if eq .Param.Salary ""}}selected{{end}}>Any</option>
+                        <option value="1" {{if eq .Param.Salary "1"}}selected{{end}}>$40,000+</option>
+                        <option value="2" {{if eq .Param.Salary "2"}}selected{{end}}>$60,000+</option>
+                        <option value="3" {{if eq .Param.Salary "3"}}selected{{end}}>$80,000+</option>
+                        <option value="4" {{if eq .Param.Salary "4"}}selected{{end}}>$100,000+</option>
+                        <option value="5" {{if eq .Param.Salary "5"}}selected{{end}}>$120,000+</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label for="sort_by" class="form-label fw-semibold">Sort By</label>
+                    <select class="form-select" id="sort_by" name="sort_by">
+                        <option value="R" {{if eq .Param.SortBy "R"}}selected{{end}}>Relevance</option>
+                        <option value="DD" {{if eq .Param.SortBy "DD"}}selected{{end}}>Most Recent</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-4">
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" id="has_verification" name="has_verification" value="true" {{if eq .Param.HasVerification "true"}}checked{{end}}>
+                    <label class="form-check-label" for="has_verification">Has Verification</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="under_10" name="under_10_applications" value="true" {{if eq .Param.Under10Applications "true"}}checked{{end}}>
+                    <label class="form-check-label" for="under_10">Under 10 Applications</label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>Save Changes
+            </button>
+        </form>
+    </div>
+</div>
+{{end}}

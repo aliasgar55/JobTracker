@@ -2,9 +2,11 @@ package repository
 
 import (
 	"sort"
+	"time"
 
 	"github.com/ali/linkedin-jobs/internal/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type CompanyRepository struct {
@@ -16,13 +18,19 @@ func NewCompanyRepository(db *gorm.DB) *CompanyRepository {
 }
 
 func (r *CompanyRepository) FindOrCreate(name, url, logo string) (*models.Company, error) {
-	var company models.Company
-	result := r.db.Where("name = ?", name).First(&company)
-	if result.Error == gorm.ErrRecordNotFound {
-		company = models.Company{Name: name, Url: url, Logo: logo}
-		if err := r.db.Create(&company).Error; err != nil {
-			return nil, err
-		}
+	company := models.Company{Name: name, Url: url, Logo: logo}
+	r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&company)
+
+	if err := r.db.Unscoped().Where("name = ?", name).First(&company).Error; err != nil {
+		return nil, err
+	}
+	if company.DeletedAt.Valid {
+		r.db.Unscoped().Model(&company).Updates(map[string]any{
+			"deleted_at": nil,
+			"created_at": time.Now(),
+			"logo": logo,
+			"url": url,
+		})
 	}
 	return &company, nil
 }
@@ -51,7 +59,7 @@ type CompanyWithStats struct {
 
 func (r *CompanyRepository) SearchWithStats(query string, sortBy string) ([]CompanyWithStats, error) {
 	var companies []models.Company
-	db := r.db.Order("name asc")
+	db := r.db.Where("blocked = false").Order("name asc")
 	if query != "" {
 		db = db.Where("name ILIKE ?", "%"+query+"%")
 	}

@@ -45,6 +45,8 @@ func New(db *gorm.DB) http.Handler {
   r.Post("/admin/companies/{id}", companyHandler.Action)
   r.Post("/admin/scrape-params", scraperHandler.CreateScrapeParams)
   r.Post("/admin/scrape-params/{id}/toggle", scraperHandler.ToggleScrapeParams)
+  r.Get("/admin/scrape-config/{id}/edit", scraperHandler.EditScrapeParams)
+  r.Post("/admin/scrape-params/{id}/edit", scraperHandler.UpdateScrapeParams)
 
 	// API routes
 

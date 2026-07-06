@@ -64,7 +64,7 @@ func (l *LinkedInScraper) GetLinkedinJobList(
 	defer resp.Body.Close()
 
 	log.Printf("[CRAWLER] Response status: %d", resp.StatusCode)
- 
+
 	if resp.StatusCode == 429 {
 		//  print all the headers
 		if retryCount >= 5 {
@@ -72,7 +72,7 @@ func (l *LinkedInScraper) GetLinkedinJobList(
 		}
 		sleepTime := 60 * (retryCount + 1)
 		log.Printf("[CRAWLER] Rate limited, sleeping for %v before retrying (retry count: %d)", sleepTime, retryCount)
-		time.Sleep(time.Duration(sleepTime) *  time.Second)
+		time.Sleep(time.Duration(sleepTime) * time.Second)
 		return l.GetLinkedinJobList(params, start, retryCount+1)
 	}
 	if resp.StatusCode != 200 {
@@ -81,9 +81,7 @@ func (l *LinkedInScraper) GetLinkedinJobList(
 	return io.ReadAll(resp.Body)
 }
 
-
-
-func (l *LinkedInScraper) ParseJobList(htmlContent []byte) ([]models.Job, error) {
+func (l *LinkedInScraper) ParseJobList(htmlContent []byte, crawelerId uint) ([]models.Job, error) {
 	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(htmlContent))
 
 	if err != nil {
@@ -126,6 +124,7 @@ func (l *LinkedInScraper) ParseJobList(htmlContent []byte) ([]models.Job, error)
 				AgoTime:     ago,
 				AgoText:     strings.TrimSpace(agoText),
 				BenefitText: strings.TrimSpace(benefitText),
+				ScraperID:   crawelerId,
 			})
 		}
 	})
@@ -229,4 +228,110 @@ func GetJobIdFromUrl(JobUrl string) (string, error) {
 	parts := strings.Split(parsedUrl.Path, "-")
 	jobId := parts[len(parts)-1]
 	return jobId, nil
+}
+
+func (l *LinkedInScraper) GetJobDetails(jobId string, retryCount int) ([]byte, error) {
+	baseURL := fmt.Sprintf("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/%s", jobId)
+
+	log.Printf("[CRAWLER] Requesting: %s", baseURL)
+
+	req, err := http.NewRequest("GET", baseURL, nil)
+	if err != nil {
+		repository.LogError("scraper", err, "Error creating request for LinkedIn job details api")
+		return nil, err
+	}
+	req.Header.Set("User-Agent", GetRandomUserAgent())
+	req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	req.Header.Set("Referer", "https://www.linkedin.com/jobs")
+	req.Header.Set("X-Requested-With", "XMLHttpRequest")
+	req.Header.Set("Connection", "keep-alive")
+	req.Header.Set("Sec-Fetch-Dest", "empty")
+	req.Header.Set("Sec-Fetch-Mode", "cors")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	req.Header.Set("Cache-Control", "no-cache")
+	req.Header.Set("Pragma", "no-cache")
+
+	resp, err := l.client.Do(req)
+	if err != nil {
+		log.Printf("[CRAWLER] ERROR: request failed: %v", err)
+		repository.LogError("scraper", err, "Error request failed LinkedIn job details api")
+		return nil, err
+	}
+
+	log.Printf("[CRAWLER] Response status: %d", resp.StatusCode)
+
+	if resp.StatusCode == 429 {
+		//  print all the headers
+		if retryCount >= 5 {
+			return nil, fmt.Errorf("rate limited after %d retries", retryCount)
+		}
+		sleepTime := 60 * (retryCount + 1)
+		log.Printf("[CRAWLER] Rate limited, sleeping for %v before retrying (retry count: %d)", sleepTime, retryCount)
+		time.Sleep(time.Duration(sleepTime) * time.Second)
+		return l.GetJobDetails(jobId, retryCount+1)
+	}
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("unexpected status: %d", resp.StatusCode)
+	}
+	defer resp.Body.Close()
+
+	return io.ReadAll(resp.Body)
+
+}
+
+func (l *LinkedInScraper) ParseJobDetails(htmlContent []byte) (*models.JobDetail, error) {
+	doc, err :=
+		goquery.NewDocumentFromReader(bytes.NewReader(htmlContent))
+	if err != nil {
+		return nil, err
+	}
+	isClosed := doc.Find(".closed-job__flavor--closed").Length() > 0
+	salaryRange := strings.TrimSpace(doc.Find(".compensation__salary").Text())
+
+	// Job description HTML
+	description := ""
+	sel := doc.Find(".show-more-less-html__markup")
+	if sel.Length() == 0 {
+		sel = doc.Find(".description__text")
+	}
+	if sel.Length() > 0 {
+		description, _ = sel.Html()
+	}
+
+	// Applicants count
+	applicants :=
+		strings.TrimSpace(doc.Find(".num-applicants__caption").Text())
+
+	// Seniority, employment type, etc from criteria list
+	seniorityLevel := ""
+	employmentType := ""
+	jobFunction := ""
+	industries := ""
+	doc.Find(".description__job-criteria-item").Each(func(i int, s *goquery.Selection) {
+		header := strings.TrimSpace(s.Find(".description__job-criteria-subheader").Text())
+		value :=
+			strings.TrimSpace(s.Find(".description__job-criteria-text").Text())
+		switch header {
+		case "Seniority level":
+			seniorityLevel = value
+		case "Employment type":
+			employmentType = value
+		case "Job function":
+			jobFunction = value
+		case "Industries":
+			industries = value
+		}
+	})
+
+	return &models.JobDetail{
+		RawHTML:        description,
+		Applicants:     applicants,
+		SeniorityLevel: seniorityLevel,
+		EmploymentType: employmentType,
+		JobFunction:    jobFunction,
+		Industries:     industries,
+		IsClosed:       isClosed,
+		SalaryRange:    salaryRange,
+	}, nil
 }
