@@ -67,26 +67,26 @@
 <div class="row g-3">
     {{range .Jobs}}
     <div class="col-12">
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm" style="cursor: pointer;" onclick="viewJD({{.ID}})">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="d-flex gap-3">
                         {{if .CompanyLogo}}
-                        <a href="/jobs?company={{.CompanyID}}">
+                        <a href="/jobs?company={{.CompanyID}}" onclick="event.stopPropagation();">
                         <img src="{{.CompanyLogo}}" alt="{{.Company}}" class="rounded" style="width: 48px; height: 48px; object-fit: contain;">
                         </a>
                         {{else}}
-                        <a href="/jobs?company={{.CompanyID}}" class="bg-light rounded d-flex align-items-center justify-content-center text-decoration-none" style="width: 48px; height: 48px;">
+                        <a href="/jobs?company={{.CompanyID}}" onclick="event.stopPropagation();" class="bg-light rounded d-flex align-items-center justify-content-center text-decoration-none" style="width: 48px; height: 48px;">
                             <i class="bi bi-building text-muted"></i>
                         </a>
                         {{end}}
                         <div>
                             <h5 class="card-title fw-bold text-primary mb-1">
-                                {{if .JobUrl}}<a href="{{.JobUrl}}" target="_blank" class="text-decoration-none">{{.Position}}</a>{{else}}{{.Position}}{{end}}
+                                {{if .JobUrl}}<a href="{{.JobUrl}}" target="_blank" onclick="event.stopPropagation();" class="text-decoration-none">{{.Position}} <i class="bi bi-box-arrow-up-right small text-muted"></i></a>{{else}}{{.Position}}{{end}}
                                 <small class="text-muted fw-normal ms-2">#{{.JobId}}</small>
                             </h5>
                             <p class="fw-semibold mb-1">
-                                {{if .CompanyUrl}}<a href="{{.CompanyUrl}}" target="_blank" class="text-decoration-none text-dark">{{.Company}} <i class="bi bi-box-arrow-up-right small text-muted"></i></a>{{else}}{{.Company}}{{end}}
+                                {{if .CompanyUrl}}<a href="{{.CompanyUrl}}" target="_blank" onclick="event.stopPropagation();" class="text-decoration-none text-body">{{.Company}} <i class="bi bi-box-arrow-up-right small text-muted"></i></a>{{else}}{{.Company}}{{end}}
                             </p>
                             <p class="text-muted small mb-2">
                                 <i class="bi bi-geo-alt me-1"></i>{{.Location}}
@@ -99,10 +99,20 @@
                     {{if .BenefitText}}<span class="badge bg-info-subtle text-info"><i class="bi bi-star me-1"></i>{{.BenefitText}}</span>{{end}}
                     {{if not .AgoTime.IsZero}}<span class="badge bg-secondary-subtle text-secondary"><i class="bi bi-clock me-1"></i>{{.AgoTime.Format "Jan 02, 2006 15:04"}}</span>{{end}}
                 </div>
-                <div class="mt-3 pt-2 border-top">
-                    {{if not .AgoTime.IsZero}}<small class="text-muted">Posted: {{timeAgo .AgoTime}}</small>{{end}}
-                    <small class="text-muted ms-3">Added: {{.CreatedAt.Format "Jan 02, 2006 15:04"}}</small>
-                    {{if .ScraperRef.Title}}<small class="text-muted ms-3">Scraper: {{.ScraperRef.Title}}</small>{{end}}
+                <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
+                    <div>
+                        {{if not .AgoTime.IsZero}}<small class="text-muted">Posted: {{timeAgo .AgoTime}}</small>{{end}}
+                        <small class="text-muted ms-3">Added: {{.CreatedAt.Format "Jan 02, 2006 15:04"}}</small>
+                        {{if .ScraperRef.Title}}<small class="text-muted ms-3">Scraper: {{.ScraperRef.Title}}</small>{{end}}
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        {{if .Stats}}<span class="badge {{if eq .Stats.Stage "applied"}}bg-success text-white{{else if eq .Stats.Stage "draft"}}bg-warning text-dark{{else if eq .Stats.Stage "viewed"}}bg-primary text-white{{else}}bg-secondary text-white{{end}}">{{.Stats.Stage}}</span>{{else}}<span class="badge bg-dark text-white">new</span>{{end}}
+                        {{if not .IsDetailsFetched}}
+                        <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); fetchJD({{.ID}}, '{{.JobId}}', this)">
+                            <i class="bi bi-download me-1"></i>Fetch JD
+                        </button>
+                        {{end}}
+                    </div>
                 </div>
             </div>
         </div>
@@ -135,4 +145,42 @@
     <p class="text-muted mt-3">No jobs found matching your criteria.</p>
 </div>
 {{end}}
+
+<!-- JD Modal -->
+<div class="modal fade" id="jdModal" tabindex="-1">
+    <div class="modal-dialog modal-fullscreen-md-down modal-xl modal-dialog-centered" style="max-height: 90vh;">
+        <div class="modal-content" style="height: 90vh; border-radius: 12px;">
+            <div class="modal-header border-bottom">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg me-1"></i>Close
+                </button>
+                <div class="text-center flex-grow-1">
+                    <h4 class="fw-bold mb-0" id="jd-modal-title"></h4>
+                    <p class="text-muted mb-0" id="jd-modal-subtitle"></p>
+                </div>
+                <a href="#" id="jd-modal-apply" target="_blank" class="btn btn-primary btn-sm ms-2" onclick="showAppliedConfirm()">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Apply on LinkedIn
+                </a>
+                <div class="d-none ms-2" id="jd-applied-confirm">
+                    <span class="small me-2">Did you apply?</span>
+                    <button class="btn btn-sm btn-success me-1" onclick="confirmApplied(true)">Yes</button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="confirmApplied(false)">No</button>
+                </div>
+            </div>
+            <div class="modal-body overflow-auto position-relative" id="jd-modal-body">
+                <button class="btn btn-outline-secondary position-fixed top-50 start-0 ms-3 rounded-circle p-2" id="jd-prev-btn" onclick="navigateJD(-1)" style="z-index: 1060; width: 40px; height: 40px;">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <button class="btn btn-outline-secondary position-fixed top-50 end-0 me-3 rounded-circle p-2" id="jd-next-btn" onclick="navigateJD(1)" style="z-index: 1060; width: 40px; height: 40px;">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+                <div class="text-center py-5" id="jd-modal-loading">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="text-muted mt-2">Loading job description...</p>
+                </div>
+                <div id="jd-modal-content" class="d-none mx-5"></div>
+            </div>
+        </div>
+    </div>
+</div>
 {{end}}

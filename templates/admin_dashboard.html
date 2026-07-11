@@ -60,12 +60,42 @@
             <a href="/admin/scrape-config" class="btn btn-primary">
                 <i class="bi bi-plus-lg me-1"></i>New Scraper
             </a>
-            <form method="POST" action="/api/v1/internal/scrap" class="d-inline">
-                <button type="submit" class="btn btn-outline-success">
-                    <i class="bi bi-play-fill me-1"></i>Run All Scrapers
-                </button>
-            </form>
+            <button class="btn btn-outline-success" onclick="triggerAction('/api/v1/internal/scrap', this)">
+                <i class="bi bi-play-fill me-1"></i>Run All Scrapers
+            </button>
+            <button class="btn btn-outline-info" onclick="triggerAction('/api/v1/internal/scrap/jd', this)">
+                <i class="bi bi-file-text me-1"></i>Fetch All JDs
+            </button>
         </div>
     </div>
 </div>
+
+<script>
+function triggerAction(url, btn) {
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Running...';
+
+    fetch(url, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>' + (data.message || 'Done');
+            btn.classList.add('btn-success');
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('btn-success');
+            }, 3000);
+        })
+        .catch(err => {
+            btn.innerHTML = '<i class="bi bi-x-lg me-1"></i>Failed';
+            btn.classList.add('btn-danger');
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('btn-danger');
+            }, 3000);
+        });
+}
+</script>
 {{end}}

@@ -28,7 +28,7 @@ func main() {
 	}
 
 	// Auto migrate all models
-	if err := db.AutoMigrate(&models.Company{}, &models.Job{}, &models.ScrapeParams{}, &models.ScrapeStats{}, &models.AppError{}); err != nil {
+  if err := db.AutoMigrate(&models.Company{}, &models.Job{}, &models.ScrapeParams{}, &models.ScrapeStats{}, &models.AppError{}, &models.JobStats{}, &models.JobStageHistory{}, &models.JobNote{}); err != nil {
 		log.Fatalf("failed to migrate database: %v", err)
 	}
 

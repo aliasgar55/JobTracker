@@ -5,7 +5,6 @@ import (
 	"html/template"
 	"net/http"
 	"path/filepath"
-	"strconv"
 	"time"
 
 	"github.com/ali/linkedin-jobs/internal/models"
@@ -51,18 +50,41 @@ var funcMap = template.FuncMap{
     }
     return false
   },
+  "safeHTML": func(s string) template.HTML {
+    return template.HTML(s)
+  },
+  "duration": func(start time.Time, end *time.Time) string {
+    if end == nil {
+      return "-"
+    }
+    d := end.Sub(start)
+    if d < time.Minute {
+      return fmt.Sprintf("%ds", int(d.Seconds()))
+    }
+    return fmt.Sprintf("%dm %ds", int(d.Minutes()), int(d.Seconds())%60)
+  },
 }
 
 type PageHandler struct {
 	db        *gorm.DB
 	scrapRepo *repository.ScrapeParamsRepository
+	jobRepo *repository.JobRepository
 }
 
-func NewPageHandler(db *gorm.DB, scrapRepo *repository.ScrapeParamsRepository) *PageHandler {
-	return &PageHandler{db: db, scrapRepo: scrapRepo}
+func NewPageHandler(
+	db *gorm.DB,
+	scrapRepo *repository.ScrapeParamsRepository,
+	jobRepo *repository.JobRepository,
+) *PageHandler {
+	return &PageHandler{
+		db: db,
+		scrapRepo: scrapRepo, 
+		jobRepo: jobRepo,
+	}
 }
 
-func renderTemplate(w http.ResponseWriter, page string, data interface{}) {
+
+func renderTemplate(w http.ResponseWriter, page string, data any) {
 	tmpl := template.Must(template.New("").Funcs(funcMap).ParseFiles(
 		filepath.Join("templates", "layout.html"),
 		filepath.Join("templates", page),
@@ -80,104 +102,6 @@ func renderAdminTemplate(w http.ResponseWriter, page string, data map[string]int
 
 func (h *PageHandler) Home(w http.ResponseWriter, r *http.Request) {
 	renderTemplate(w, "home.html", nil)
-}
-
-func (h *PageHandler) Jobs(w http.ResponseWriter, r *http.Request) {
-	query := r.URL.Query().Get("q")
-	sort := r.URL.Query().Get("sort")
-	posted := r.URL.Query().Get("posted")
-	location := r.URL.Query().Get("location")
-	companyID := r.URL.Query().Get("company")
-	pageStr := r.URL.Query().Get("page")
-	perPageStr := r.URL.Query().Get("perPage")
-
-	if sort == "" {
-		sort = "recent"
-	}
-
-	page := 1
-	if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
-		page = p
-	}
-	perPage := 50
-	if pp, err := strconv.Atoi(perPageStr); err == nil && (pp == 10 || pp == 20 || pp == 50 || pp == 100) {
-		perPage = pp
-	}
-	offset := (page - 1) * perPage
-
-	db := h.db.Model(&models.Job{})
-
-	if query != "" {
-		search := "%" + query + "%"
-		db = db.Where("position ILIKE ? OR company ILIKE ?", search, search)
-	}
-
-	if location != "" {
-		db = db.Where("location ILIKE ?", "%"+location+"%")
-	}
-
-	if companyID != "" {
-		if cid, err := strconv.ParseUint(companyID, 10, 64); err == nil {
-			db = db.Where("company_id = ?", cid)
-		}
-	}
-
-	if posted != "" {
-		var since time.Time
-		now := time.Now()
-		switch posted {
-		case "24h":
-			since = now.Add(-24 * time.Hour)
-		case "week":
-			since = now.Add(-7 * 24 * time.Hour)
-		case "month":
-			since = now.Add(-30 * 24 * time.Hour)
-		}
-		if !since.IsZero() {
-			db = db.Where("ago_time >= ?", since)
-		}
-	}
-
-	var total int64
-	db.Count(&total)
-
-	switch sort {
-	case "oldest":
-		db = db.Order("ago_time asc")
-	case "added":
-		db = db.Order("created_at desc")
-	case "company":
-		db = db.Order("company asc")
-	case "location":
-		db = db.Order("location asc")
-	default:
-		db = db.Order("ago_time desc")
-	}
-
-	var jobs []models.Job
-
-	db.Select("id, job_id, position, company, company_url, company_logo, company_id, location, salary, benefit_text, job_url, ago_time, ago_text, scraper_id, is_viewed", "created_at").Preload("ScraperRef", func(db *gorm.DB) *gorm.DB {
-		return db.Select("id, title")
-	}).Offset(offset).Limit(perPage).Find(&jobs)
-
-	totalPages := int(total) / perPage
-	if int(total)%perPage != 0 {
-		totalPages++
-	}
-
-  data := map[string]any{
-    "Jobs":       jobs,
-    "Query":      query,
-    "Sort":       sort,
-    "Posted":     posted,
-    "Location":   location,
-    "Company":    companyID,
-    "Page":       page,
-    "PerPage":    perPage,
-    "TotalPages": totalPages,
-    "Total":      total,
-  }
-	renderTemplate(w, "jobs.html", data)
 }
 
 func (h *PageHandler) Admin(w http.ResponseWriter, r *http.Request) {

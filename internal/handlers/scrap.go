@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
-	"time"
 
 	"github.com/ali/linkedin-jobs/internal/models"
 	"github.com/ali/linkedin-jobs/internal/repository"
@@ -31,11 +30,11 @@ func NewJobScraperHandler(
 	crawler *services.LinkedInScraper,
 ) *JobScraperHandler {
 	return &JobScraperHandler{
-		jobRepo:     jobRepo,
-		scrapRepo:   scrapRepo,
+		jobRepo:        jobRepo,
+		scrapRepo:      scrapRepo,
 		scrapStatsRepo: scrapStatsRepo,
-		companyRepo: companyRepo,
-		crawler:     crawler,
+		companyRepo:    companyRepo,
+		crawler:        crawler,
 	}
 }
 
@@ -72,12 +71,12 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 			log.Printf("[SCRAPER] ERROR: failed to start scrape stats for config id=%d: %v", crawlJob.ID, err)
 		}
 		for {
-			log.Printf("[SCRAPER] Fetching page %d for config id=%d", pageNo, crawlJob.ID)
-			if pageNo > 99  {
+			if pageNo > 100 {
 				log.Printf("[SCRAPER] stopped  page %d config id=%d", pageNo, crawlJob.ID)
-				h.scrapStatsRepo.Complete(scrapStats, totalJobsFound, totalJobsSaved, pageNo)
+				h.scrapStatsRepo.Complete(scrapStats, totalJobsFound, totalJobsSaved, pageNo-1)
 				break
 			}
+			log.Printf("[SCRAPER] Fetching page %d for config id=%d", pageNo, crawlJob.ID)
 			resp, err := h.crawler.GetLinkedinJobList(&crawlJob, int(pageNo), 0)
 			if err != nil {
 				log.Printf("[SCRAPER] ERROR: page %d config id=%d: %v", pageNo, crawlJob.ID, err)
@@ -118,7 +117,7 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 					totalJobsSaved += int(savedCount)
 					scrapStats.JobsSaved = totalJobsSaved
 					scrapStats.JobsFound = totalJobsFound
-					scrapStats.PagesScraped	= pageNo
+					scrapStats.PagesScraped = pageNo
 					err := h.scrapStatsRepo.SaveProgress(scrapStats)
 					if err != nil {
 						log.Printf("[SCRAPER] ERROR: prgress  failed config id=%d page=%d: %v", configID, page, err)
@@ -128,7 +127,6 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 			}(resp, crawlJob.ID, pageNo)
 
 			pageNo++
-			time.Sleep(time.Duration(1 * time.Second))
 		}
 		log.Printf("[SCRAPER] Done fetching all pages for config id=%d", crawlJob.ID)
 	}
@@ -159,11 +157,11 @@ func (h *JobScraperHandler) ScrapeConfig(w http.ResponseWriter, r *http.Request)
 	}
 
 	data := map[string]any{
-		"ActivePage":  "scrape-config",
-		"Params":      params,
-		"Stats":       statsMap,
-		"AllStats":    allStats,
-		"ParamNames":  paramNames,
+		"ActivePage": "scrape-config",
+		"Params":     params,
+		"Stats":      statsMap,
+		"AllStats":   allStats,
+		"ParamNames": paramNames,
 	}
 	renderAdminTemplate(w, "admin.html", data)
 }
@@ -206,59 +204,123 @@ func (h *JobScraperHandler) ToggleScrapeParams(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-  h.scrapRepo.ToggleActive(uint(id))
-  http.Redirect(w, r, "/admin/scrape-config", http.StatusSeeOther)
+	h.scrapRepo.ToggleActive(uint(id))
+	http.Redirect(w, r, "/admin/scrape-config", http.StatusSeeOther)
 }
 
 func (h *JobScraperHandler) EditScrapeParams(w http.ResponseWriter, r *http.Request) {
-  idStr := chi.URLParam(r, "id")
-  id, err := strconv.ParseUint(idStr, 10, 64)
-  if err != nil {
-    http.Error(w, "invalid id", http.StatusBadRequest)
-    return
-  }
+	idStr := chi.URLParam(r, "id")
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
 
-  param, err := h.scrapRepo.FindByID(uint(id))
-  if err != nil {
-    http.Error(w, "scraper not found", http.StatusNotFound)
-    return
-  }
+	param, err := h.scrapRepo.FindByID(uint(id))
+	if err != nil {
+		http.Error(w, "scraper not found", http.StatusNotFound)
+		return
+	}
 
-  data := map[string]any{
-    "ActivePage": "scrape-config",
-    "Param":      param,
-  }
-  renderAdminTemplate(w, "admin_edit_scraper.html", data)
+	data := map[string]any{
+		"ActivePage": "scrape-config",
+		"Param":      param,
+	}
+	renderAdminTemplate(w, "admin_edit_scraper.html", data)
 }
 
 func (h *JobScraperHandler) UpdateScrapeParams(w http.ResponseWriter, r *http.Request) {
-  idStr := chi.URLParam(r, "id")
-  id, err := strconv.ParseUint(idStr, 10, 64)
-  if err != nil {
-    http.Error(w, "invalid id", http.StatusBadRequest)
-    return
-  }
+	idStr := chi.URLParam(r, "id")
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
 
-  param, err := h.scrapRepo.FindByID(uint(id))
-  if err != nil {
-    http.Error(w, "scraper not found", http.StatusNotFound)
-    return
-  }
+	param, err := h.scrapRepo.FindByID(uint(id))
+	if err != nil {
+		http.Error(w, "scraper not found", http.StatusNotFound)
+		return
+	}
 
-  r.ParseForm()
-  param.Title = r.FormValue("title")
-  param.Keyword = r.FormValue("keyword")
-  param.Location = r.FormValue("location")
-  param.GeoId = r.FormValue("geo_id")
-  param.DateSincePosted = models.DatePosted(r.FormValue("date_since_posted"))
-  param.JobType = r.Form["job_type"]
-  param.RemoteFilter = r.Form["remote_filter"]
-  param.ExperienceLevel = r.Form["experience_level"]
-  param.Salary = r.FormValue("salary")
-  param.SortBy = models.SortBy(r.FormValue("sort_by"))
-  param.HasVerification = models.BoolFilter(r.FormValue("has_verification"))
-  param.Under10Applications = models.BoolFilter(r.FormValue("under_10_applications"))
+	r.ParseForm()
+	param.Title = r.FormValue("title")
+	param.Keyword = r.FormValue("keyword")
+	param.Location = r.FormValue("location")
+	param.GeoId = r.FormValue("geo_id")
+	param.DateSincePosted = models.DatePosted(r.FormValue("date_since_posted"))
+	param.JobType = r.Form["job_type"]
+	param.RemoteFilter = r.Form["remote_filter"]
+	param.ExperienceLevel = r.Form["experience_level"]
+	param.Salary = r.FormValue("salary")
+	param.SortBy = models.SortBy(r.FormValue("sort_by"))
+	param.HasVerification = models.BoolFilter(r.FormValue("has_verification"))
+	param.Under10Applications = models.BoolFilter(r.FormValue("under_10_applications"))
 
-  h.scrapRepo.Update(param)
-  http.Redirect(w, r, "/admin/scrape-config", http.StatusSeeOther)
+	h.scrapRepo.Update(param)
+	http.Redirect(w, r, "/admin/scrape-config", http.StatusSeeOther)
 }
+
+/* JOB DETAILS SCRAPPRING */
+func (h *JobScraperHandler) ScrapSingleJdHandler(w http.ResponseWriter, r *http.Request) {
+	jobId := chi.URLParam(r, "jobId")
+	if jobId == "" {
+		http.Error(w, "job_id is required",
+			http.StatusBadRequest)
+		return
+	}
+
+	job, err := h.jobRepo.GetByJobId(jobId)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Cannot find job with id %s", jobId),
+			http.StatusBadRequest)
+		return
+	}
+	var wg sync.WaitGroup
+	h.ScrapSingleJd(job.JobId, &wg)
+	wg.Wait()
+	respondJSON(w, http.StatusOK, map[string]string{
+		"message": fmt.Sprintf("Detail fetch successfull for job_id=%s", jobId),
+	})
+
+
+}
+
+func (h *JobScraperHandler) StartJdScrapHandler(w http.ResponseWriter, r *http.Request) {
+	h.StartJdScrap()
+}
+
+func (h *JobScraperHandler) StartJdScrap() {
+	jobs, err := h.jobRepo.FindUnfetchedDetails()
+	if err != nil {
+
+	}
+	var wg sync.WaitGroup
+	for _, job := range jobs {
+		h.ScrapSingleJd(job.JobId, &wg)
+	}
+	wg.Wait()
+}
+
+func (h *JobScraperHandler) ScrapSingleJd(jobId string, wg *sync.WaitGroup) {
+
+	html, err := h.crawler.GetJobDetails(jobId, 0)
+	if err != nil {
+		return
+		// log and save error in db and continue
+	}
+
+	wg.Add(1)
+	go func(html []byte, jobId string) {
+		defer wg.Done()
+		jd, err := h.crawler.ParseJobDetails(html)
+		if err != nil {
+			// log error and continue parsing with the next job
+			return
+		}
+		if err := h.jobRepo.SaveJobDetails(jobId, jd); err != nil {
+			return
+		}
+  }(html, jobId)
+}
+

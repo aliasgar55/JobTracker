@@ -70,7 +70,7 @@ func (l *LinkedInScraper) GetLinkedinJobList(
 		if retryCount >= 5 {
 			return nil, fmt.Errorf("rate limited after %d retries", retryCount)
 		}
-		sleepTime := 60 * (retryCount + 1)
+		sleepTime := 1 * (retryCount + 1)
 		log.Printf("[CRAWLER] Rate limited, sleeping for %v before retrying (retry count: %d)", sleepTime, retryCount)
 		time.Sleep(time.Duration(sleepTime) * time.Second)
 		return l.GetLinkedinJobList(params, start, retryCount+1)
@@ -166,7 +166,11 @@ func buildParams(p *models.ScrapeParams, page int) url.Values {
 		params.Set("f_VJ", string(p.HasVerification))
 	}
 
-	params.Set("start", fmt.Sprintf("%d", page*10))
+	if page == 100 {
+		params.Set("start", fmt.Sprintf("%d", 999))
+	} else {
+		params.Set("start", fmt.Sprintf("%d", page*10))
+	}
 
 	if p.SortBy != "" {
 		params.Set("sortBy", string(p.SortBy))
@@ -266,7 +270,7 @@ func (l *LinkedInScraper) GetJobDetails(jobId string, retryCount int) ([]byte, e
 		if retryCount >= 5 {
 			return nil, fmt.Errorf("rate limited after %d retries", retryCount)
 		}
-		sleepTime := 60 * (retryCount + 1)
+		sleepTime := 1 * (retryCount + 1)
 		log.Printf("[CRAWLER] Rate limited, sleeping for %v before retrying (retry count: %d)", sleepTime, retryCount)
 		time.Sleep(time.Duration(sleepTime) * time.Second)
 		return l.GetJobDetails(jobId, retryCount+1)
@@ -298,6 +302,9 @@ func (l *LinkedInScraper) ParseJobDetails(htmlContent []byte) (*models.JobDetail
 	if sel.Length() > 0 {
 		description, _ = sel.Html()
 	}
+	description = strings.ReplaceAll(description, "<br/><br/>", "<br/>")
+    description = strings.ReplaceAll(description, "<br><br>", "<br>")
+
 
 	// Applicants count
 	applicants :=

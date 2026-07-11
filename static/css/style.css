@@ -10,6 +10,10 @@ body {
     flex-direction: column;
 }
 
+[data-bs-theme="dark"] body {
+    background: #1a1d21;
+}
+
 main {
     flex: 1;
 }
@@ -62,6 +66,15 @@ main {
     background: #f8fafc;
 }
 
+[data-bs-theme="dark"] .admin-content {
+    background: #1a1d21;
+}
+
+[data-bs-theme="dark"] .admin-sidebar {
+    background: #212529 !important;
+    border-color: #2d3238 !important;
+}
+
 .sidebar-link {
     color: #475467;
     padding: 10px 16px;
@@ -72,9 +85,18 @@ main {
     transition: all 0.15s;
 }
 
+[data-bs-theme="dark"] .sidebar-link {
+    color: #adb5bd;
+}
+
 .sidebar-link:hover {
     background: #f1f5f9;
     color: #1d2939;
+}
+
+[data-bs-theme="dark"] .sidebar-link:hover {
+    background: #2d3238;
+    color: #e9ecef;
 }
 
 .sidebar-link.active {
@@ -87,6 +109,25 @@ main {
     color: white;
 }
 
+[data-bs-theme="dark"] .card {
+    background: #212529;
+    border-color: #2d3238;
+}
+
+/* Theme toggle */
+.theme-toggle {
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 1.2rem;
+    padding: 4px 8px;
+}
+
+.theme-toggle:hover {
+    color: white;
+}
+
 @media (max-width: 768px) {
     .admin-sidebar {
         width: 100%;
@@ -94,4 +135,39 @@ main {
         position: relative;
         top: 0;
     }
+}
+
+/* Job description styling */
+.job-description {
+    font-size: 1.1rem;
+    line-height: 1.9;
+    max-width: 720px;
+    margin: 0 auto;
+    color: #2d3748;
+}
+[data-bs-theme="dark"] .job-description {
+    color: #d1d5db;
+}
+.job-description p {
+    margin-bottom: 8px;
+}
+.job-description ul, .job-description ol {
+    margin-bottom: 12px;
+    padding-left: 24px;
+}
+.job-description li {
+    margin-bottom: 6px;
+}
+.job-description strong {
+    color: #1a202c;
+    font-size: 1.05em;
+}
+[data-bs-theme="dark"] .job-description strong {
+    color: #f3f4f6;
+}
+.job-description h1, .job-description h2, .job-description h3,
+.job-description h4, .job-description h5, .job-description h6 {
+    margin-top: 20px;
+    margin-bottom: 8px;
+    font-weight: 700;
 }
