@@ -1,6 +1,28 @@
 # LinkedIn Jobs Tracker
 
+> **Note:** This project is a work in progress. Features may be incomplete or change.
+
 A self-hosted LinkedIn job scraping and tracking application built with Go. Scrapes job listings from LinkedIn, stores them in PostgreSQL, and provides a web UI to browse, filter, and track your job applications.
+
+## How It Works
+
+1. **Configure scrapers** — Set up search parameters (keywords, location, job type, experience level) via the admin panel
+2. **Scrape jobs** — The scraper fetches job listings from LinkedIn's public guest API, parses HTML with goquery, and stores results in PostgreSQL
+3. **Fetch JDs** — Job descriptions are fetched individually and parsed for details (seniority, employment type, salary range, applicants)
+4. **Browse & filter** — View all jobs with search, sort, filter by date/location/company
+5. **View JD** — Click any job to open the full description in a modal. Navigate between jobs with arrow keys. Years of experience are highlighted automatically
+6. **Track applications** — Jobs move through stages (new → viewed → draft → applied). The Kanban tracker shows all in-progress applications
+7. **Manage companies** — Block irrelevant companies to hide their jobs. Classify companies by type
+
+## Screenshots
+
+| Jobs List | JD Viewer |
+|-----------|-----------|
+| ![Jobs](screenshots/download.png) | ![JD](screenshots/jd.png) |
+
+| Companies | Admin Panel |
+|-----------|-------------|
+| ![Companies](screenshots/companies.png) | ![Admin](screenshots/admin.png) |
 
 ## Features
 
@@ -57,7 +79,8 @@ A self-hosted LinkedIn job scraping and tracking application built with Go. Scra
 │   ├── admin_dashboard.html        # Admin dashboard
 │   ├── admin_companies.html        # Admin companies table
 │   └── partials/                   # Reusable template components
-│       └── jd_modal.html           # JD viewer modal
+│       ├── jd_modal.html           # JD viewer modal
+│       └── navbar.html             # Shared navigation bar
 ├── static/
 │   ├── css/style.css               # Custom styles
 │   └── js/app.js                   # Client-side logic
@@ -74,8 +97,8 @@ A self-hosted LinkedIn job scraping and tracking application built with Go. Scra
 ### Installation
 
 ```bash
-git clone https://github.com/ali/linkedin-jobs.git
-cd linkedin-jobs
+git clone https://github.com/aliasgar55/JobTracker.git
+cd JobTracker
 go mod download
 ```
 
@@ -151,6 +174,3 @@ new → viewed → draft → applied → offered
 - **offered** — Received offer
 - **rejected** — Application rejected
 
-## License
-
-MIT

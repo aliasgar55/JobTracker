@@ -12,7 +12,7 @@
         <form method="GET" action="/admin/companies" class="row g-3 align-items-end">
             <div class="col-md-10">
                 <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
                     <input type="text" class="form-control" name="q" value="{{.Query}}" placeholder="Search companies...">
                 </div>
             </div>
@@ -25,9 +25,9 @@
 
 {{$query := .Query}}
 {{if .Companies}}
-<div class="table-responsive">
-    <table class="table table-hover align-middle bg-white rounded shadow-sm">
-        <thead class="table-light">
+<div class="table-responsive rounded-3 shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
             <tr>
                 <th style="width: 50px;"></th>
                 <th>Company</th>
@@ -39,7 +39,7 @@
         </thead>
         <tbody>
             {{range .Companies}}
-            <tr class="{{if .Blocked}}table-danger{{end}}">
+            <tr class="{{if .Blocked}}text-decoration-line-through text-muted{{end}}">
                 <td>
                     {{if .Logo}}
                     <img src="{{.Logo}}" alt="{{.Name}}" loading="lazy" class="rounded" style="width: 32px; height: 32px; object-fit: contain;">
