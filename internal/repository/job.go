@@ -29,9 +29,9 @@ func (r *JobRepository) FindAll() ([]models.Job, error) {
 }
 
 func (r *JobRepository) FindByID(id uint) (*models.Job, error) {
-	var job models.Job
-	err := r.db.First(&job, id).Error
-	return &job, err
+  var job models.Job
+  err := r.db.Preload("Stats").First(&job, id).Error
+  return &job, err
 }
 
 func (r *JobRepository) GetByJobId(jobId string) (*models.Job, error) {
@@ -68,7 +68,7 @@ func (r *JobRepository) FindUnfetchedDetails() ([]models.Job, error) {
 }
 
 func (r *JobRepository) SaveJobDetails(jobId string, detail *models.JobDetail) error {
-	return r.db.Model(&models.Job{}).Where("job_id = ?", jobId).Updates(map[string]interface{}{
+	return r.db.Model(&models.Job{}).Where("job_id = ?", jobId).Updates(map[string]any{
 		"raw_html":           detail.RawHTML,
 		"applicants":         detail.Applicants,
 		"seniority_level":    detail.SeniorityLevel,
@@ -83,7 +83,10 @@ func (r *JobRepository) SaveJobDetails(jobId string, detail *models.JobDetail) e
 
 func (r *JobRepository) generateJobQueryByFilterAndQuery(f *models.JobListQueryParams) *gorm.DB {
 
-	db := r.db.Model(&models.Job{})
+	db := r.db.Debug().Model(&models.Job{}).
+	        Joins("LEFT JOIN companies ON companies.id = jobs.company_id").
+	        Where("companies.blocked = ?", false)
+
 	if f.Query != "" {
 		search := "%" + f.Query + "%"
 		db = db.Where("position ILIKE ? OR company ILIKE ?", search, search)
@@ -123,15 +126,15 @@ func (r *JobRepository) generateJobQueryByFilterAndQuery(f *models.JobListQueryP
 func (r *JobRepository) getOrderClause(sort string) string {
 	switch sort {
 	case "oldest":
-		return "ago_time ASC, id ASC"
+		return "ago_time ASC, jobs.id ASC"
 	case "added":
-		return "created_at DESC, id DESC"
+		return "jobs.created_at DESC, jobs.id DESC"
 	case "company":
-		return "company ASC, id ASC"
+		return "company ASC, jobs.id ASC"
 	case "location":
-		return "location ASC, id ASC"
+		return "location ASC, jobs.id ASC"
 	default:
-		return "ago_time DESC, id DESC"
+		return "ago_time DESC, jobs.id DESC"
 	}
 }
 
@@ -144,8 +147,12 @@ func (r *JobRepository) GetJobsList(filter *models.JobListQueryParams) (*[]model
 
 	var jobs []models.Job
 
-  db.Select("id, job_id, position, company, company_url, company_logo, company_id, location, salary, benefit_text, job_url, ago_time, ago_text, scraper_id, is_viewed, is_details_fetched, created_at").Preload("ScraperRef", func(db *gorm.DB) *gorm.DB {
-    return db.Select("id, title")
+  db.Select(
+		"jobs.id, job_id, position, company, company_url, company_logo, company_id, location, salary, benefit_text, job_url, ago_time, ago_text, scraper_id, is_viewed, is_details_fetched, jobs.created_at",
+		).Preload(
+		"ScraperRef", 
+		func(db *gorm.DB) *gorm.DB {
+			return db.Select("id, title")
   }).Preload("Stats").Offset(int(filter.Offset)).Limit(int(filter.Limit)).Find(&jobs)
 	return &jobs, total, nil
 }
@@ -159,9 +166,9 @@ func (r *JobRepository) GetAdjJobId(filter *models.JobListQueryParams, currentId
 	sortOrder := r.getOrderClause(filter.Sort)
 	subQuery := r.generateJobQueryByFilterAndQuery(filter).Select(
 		fmt.Sprintf(
-			`id, 
-		LAG(id) OVER(ORDER BY %s) as prev_id,
-		LEAD(id) OVER(ORDER BY %s) as next_id
+			`jobs.id, 
+		LAG(jobs.id) OVER(ORDER BY %s) as prev_id,
+		LEAD(jobs.id) OVER(ORDER BY %s) as next_id
 	  `, sortOrder, sortOrder))
 
 	r.db.Debug().Table("(?) as sub", subQuery).Where("sub.id = ?", currentId).Scan(&result)

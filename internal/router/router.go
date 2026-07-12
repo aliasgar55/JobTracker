@@ -39,6 +39,7 @@ func New(db *gorm.DB) http.Handler {
 	r.Get("/", pageHandler.Home)
 	r.Get("/jobs", pageHandler.Jobs)
 	r.Get("/companies", companyHandler.Companies)
+	r.Get("/tracker", jobHandler.Tracker)
 
 	// Admin routes
 	r.Get("/admin", pageHandler.Admin)
@@ -60,6 +61,7 @@ func New(db *gorm.DB) http.Handler {
 		r.Get("/jobs/{id}", scraperHandler.GetJobDetail)
 		r.Get("/jobs/{id}/adjacent", jobHandler.GetAdjacentJobs)
 		r.Post("/jobs/{id}/stage", jobHandler.UpdateStage)
+		r.Get("/jobs/{id}/stage", jobHandler.GetJobStage)
 	})
 
 	return r

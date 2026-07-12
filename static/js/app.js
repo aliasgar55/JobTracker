@@ -20,11 +20,27 @@ document.addEventListener("DOMContentLoaded", function () {
         if (id) viewJD(id);
     }
 
-    // Remove hash when modal closes
+    // Close modal on browser back
+    window.addEventListener('popstate', function() {
+        const modal = document.getElementById('jdModal');
+        if (modal && modal.classList.contains('show')) {
+            bootstrap.Modal.getInstance(modal).hide();
+        }
+        // Re-open if navigated to a hash
+        const h = window.location.hash;
+        if (h && h.startsWith('#job-')) {
+            const id = parseInt(h.replace('#job-', ''));
+            if (id) viewJD(id);
+        }
+    });
+
+    // Remove hash when modal closes (only if not from popstate)
     const jdModal = document.getElementById('jdModal');
     if (jdModal) {
         jdModal.addEventListener('hidden.bs.modal', function() {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
+            if (window.location.hash.startsWith('#job-')) {
+                history.pushState(null, '', window.location.pathname + window.location.search);
+            }
         });
     }
 });
@@ -32,6 +48,7 @@ document.addEventListener("DOMContentLoaded", function () {
 let currentPrevId = 0;
 let currentNextId = 0;
 let currentJobId = 0;
+let currentLinkedInJobId = '';
 
 function timeAgo(date) {
     const now = new Date();
@@ -77,7 +94,7 @@ function navigateJD(direction) {
 
 function loadJD(id) {
     currentJobId = id;
-    history.replaceState(null, '', window.location.pathname + window.location.search + `#job-${id}`);
+    history.pushState(null, '', window.location.pathname + window.location.search + `#job-${id}`);
     updateStage('viewed');
     document.getElementById('jd-modal-loading').classList.remove('d-none');
     document.getElementById('jd-modal-content').classList.add('d-none');
@@ -104,6 +121,7 @@ function loadJD(id) {
         .then(res => res.json())
         .then(job => {
             document.getElementById('jd-modal-title').textContent = job.position;
+            currentLinkedInJobId = job.job_id;
             document.getElementById('jd-modal-subtitle').textContent = `${job.company} · ${job.location}`;
             document.getElementById('jd-modal-apply').href = job.job_url;
 
@@ -122,6 +140,14 @@ function loadJD(id) {
 
             // Badges
             let badges = '<div class="d-flex flex-wrap gap-2 mb-3">';
+            // Stage chip
+            if (job.stats && job.stats.stage) {
+                const stageColors = {applied: 'bg-success text-white', draft: 'bg-warning text-dark', viewed: 'bg-primary text-white', offer: 'bg-purple text-white', rejected: 'bg-danger text-white'};
+                const cls = stageColors[job.stats.stage] || 'border border-secondary text-body-secondary';
+                badges += `<span class="badge ${cls}">${job.stats.stage}</span>`;
+            } else {
+                badges += `<span class="badge border border-secondary text-body-secondary">new</span>`;
+            }
             if (job.salary) badges += `<span class="badge bg-success-subtle text-success"><i class="bi bi-cash me-1"></i>${job.salary}</span>`;
             if (job.salary_range) badges += `<span class="badge bg-success-subtle text-success"><i class="bi bi-cash me-1"></i>${job.salary_range}</span>`;
             if (job.benefit_text) badges += `<span class="badge bg-info-subtle text-info"><i class="bi bi-star me-1"></i>${job.benefit_text}</span>`;
@@ -146,7 +172,9 @@ function loadJD(id) {
             }
             meta += '</div>';
 
-            document.getElementById('jd-modal-content').innerHTML = info + badges + meta + '<div class="job-description">' + (job.raw_html || '<p class="text-muted">Fetching job description...</p>') + '</div>';
+            let jdHtml = job.raw_html || '<p class="text-muted">Fetching job description...</p>';
+            jdHtml = jdHtml.replace(/(\d+\+?\s*(?:-\s*\d+)?\s*(?:years?|yrs?))/gi, '<mark>$1</mark>');
+            document.getElementById('jd-modal-content').innerHTML = info + badges + meta + '<div class="job-description">' + jdHtml + '</div>';
             document.getElementById('jd-modal-loading').classList.add('d-none');
             document.getElementById('jd-modal-content').classList.remove('d-none');
             document.getElementById('jd-modal-body').scrollTop = 0;
@@ -155,6 +183,16 @@ function loadJD(id) {
             if (!job.is_details_fetched) {
                 fetch(`/api/v1/internal/scrap/${job.job_id}/detail`, { method: 'POST' })
                     .then(() => loadJD(id));
+            }
+
+            // Check if draft — show "Did you apply?" at bottom
+            if (job.stats && job.stats.stage === 'draft') {
+                document.getElementById('jd-modal-content').insertAdjacentHTML('beforeend',
+                    '<div class="alert alert-warning mt-4 d-flex align-items-center justify-content-between" id="jd-draft-prompt">' +
+                    '<span>Did you apply to this job?</span>' +
+                    '<div><button class="btn btn-sm btn-success me-2" onclick="confirmApplied(true)">Yes</button>' +
+                    '<button class="btn btn-sm btn-outline-secondary" onclick="confirmApplied(false)">No</button></div></div>'
+                );
             }
         })
         .catch(err => {
@@ -190,7 +228,15 @@ function showAppliedConfirm() {
 function confirmApplied(applied) {
     document.getElementById('jd-applied-confirm').classList.add('d-none');
     document.getElementById('jd-modal-apply').classList.remove('d-none');
+    const draftPrompt = document.getElementById('jd-draft-prompt');
+    if (draftPrompt) draftPrompt.remove();
     if (applied) {
         updateStage('applied');
     }
+}
+
+function refreshJD() {
+    if (!currentJobId || !currentLinkedInJobId) return;
+    fetch(`/api/v1/internal/scrap/${currentLinkedInJobId}/detail`, { method: 'POST' })
+        .then(() => loadJD(currentJobId));
 }

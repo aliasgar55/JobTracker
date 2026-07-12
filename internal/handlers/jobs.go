@@ -154,7 +154,7 @@ func (h *JobHandler) UpdateStage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body struct {
-		Stage    string `json:"stage"`
+		Stage string `json:"stage"`
 	}
 	json.NewDecoder(r.Body).Decode(&body)
 
@@ -168,4 +168,31 @@ func (h *JobHandler) UpdateStage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (h *JobHandler) GetJobStage(w http.ResponseWriter, r *http.Request) {
+	idStr := chi.URLParam(r, "id")
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+	}
+	stage, err := h.StatsRepo.GetStats(uint(id))
+	if err != nil {
+
+		http.Error(w, "cannot find stage for the given job id", http.StatusBadRequest)
+	}
+
+	respondJSON(w, http.StatusOK, map[string]string{"stage": string(stage.Stage)})
+}
+
+func (h *JobHandler) Tracker(w http.ResponseWriter, r *http.Request) {
+	stages := []models.JobStage{models.JobStageDraft, models.JobStageApplied, models.JobStageRejected}
+	jobsByStage := h.StatsRepo.GetJobsByStages(stages)
+
+	data := map[string]any{
+		"DraftJobs":    jobsByStage[models.JobStageDraft],
+		"AppliedJobs":  jobsByStage[models.JobStageApplied],
+		"RejectedJobs": jobsByStage[models.JobStageRejected],
+	}
+	renderTemplate(w, "tracker.html", data)
 }

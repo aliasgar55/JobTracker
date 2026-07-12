@@ -8,6 +8,7 @@ import (
 	"math/rand"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -302,9 +303,8 @@ func (l *LinkedInScraper) ParseJobDetails(htmlContent []byte) (*models.JobDetail
 	if sel.Length() > 0 {
 		description, _ = sel.Html()
 	}
-	description = strings.ReplaceAll(description, "<br/><br/>", "<br/>")
-    description = strings.ReplaceAll(description, "<br><br>", "<br>")
-
+	re := regexp.MustCompile(`(<br\s*/?>[\s\n\t]*)+`)
+	description = re.ReplaceAllString(description, "<br/>")
 
 	// Applicants count
 	applicants :=

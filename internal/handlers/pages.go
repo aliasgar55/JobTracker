@@ -85,19 +85,27 @@ func NewPageHandler(
 
 
 func renderTemplate(w http.ResponseWriter, page string, data any) {
-	tmpl := template.Must(template.New("").Funcs(funcMap).ParseFiles(
-		filepath.Join("templates", "layout.html"),
-		filepath.Join("templates", page),
-	))
-	tmpl.ExecuteTemplate(w, "layout", data)
+  files := []string{
+    filepath.Join("templates", "layout.html"),
+    filepath.Join("templates", page),
+  }
+  partials, _ := filepath.Glob("templates/partials/*.html")
+  files = append(files, partials...)
+
+  tmpl := template.Must(template.New("").Funcs(funcMap).ParseFiles(files...))
+  tmpl.ExecuteTemplate(w, "layout", data)
 }
 
 func renderAdminTemplate(w http.ResponseWriter, page string, data map[string]interface{}) {
-	tmpl := template.Must(template.New("").Funcs(funcMap).ParseFiles(
-		filepath.Join("templates", "admin_layout.html"),
-		filepath.Join("templates", page),
-	))
-	tmpl.ExecuteTemplate(w, "admin-layout", data)
+  files := []string{
+    filepath.Join("templates", "admin_layout.html"),
+    filepath.Join("templates", page),
+  }
+  partials, _ := filepath.Glob("templates/partials/*.html")
+  files = append(files, partials...)
+
+  tmpl := template.Must(template.New("").Funcs(funcMap).ParseFiles(files...))
+  tmpl.ExecuteTemplate(w, "admin-layout", data)
 }
 
 func (h *PageHandler) Home(w http.ResponseWriter, r *http.Request) {

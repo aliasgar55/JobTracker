@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -34,7 +35,7 @@ func (h *CompanyHandler) Companies(w http.ResponseWriter, r *http.Request) {
 func (h *CompanyHandler) AdminCompanies(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query().Get("q")
 	companies, _ := h.companyRepo.Search(query)
-	data := map[string]interface{}{
+	data := map[string]any{
 		"ActivePage": "companies",
 		"Companies":  companies,
 		"Query":      query,
@@ -50,6 +51,7 @@ func (h *CompanyHandler) Action(w http.ResponseWriter, r *http.Request) {
 	}
 
 	action := r.FormValue("action")
+    q := r.URL.Query().Get("q")
 
 	switch action {
 	case "toggle":
@@ -60,5 +62,6 @@ func (h *CompanyHandler) Action(w http.ResponseWriter, r *http.Request) {
 		h.companyRepo.Delete(uint(id))
 	}
 
-	http.Redirect(w, r, "/admin/companies", http.StatusSeeOther)
+	redirectUrl := fmt.Sprintf("/admin/companies?q=%s", q)
+	http.Redirect(w, r, redirectUrl, http.StatusSeeOther)
 }

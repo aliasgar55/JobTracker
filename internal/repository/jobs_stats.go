@@ -51,7 +51,15 @@ func (r *JobStatsRepository) UpdateStage(jobID uint, stage models.JobStage) erro
   now := time.Now()
   return r.db.Transaction(func(tx *gorm.DB) error {
     var existing models.JobStats
-    tx.Where("job_id = ?", jobID).FirstOrCreate(&existing, models.JobStats{JobID: jobID, Stage: models.JobStageNew})
+    result := tx.Where("job_id = ?", jobID).First(&existing)
+    if result.Error != nil {
+      // Record doesn't exist, create it
+      existing = models.JobStats{JobID: jobID, Stage: models.JobStageNew}
+      if err := tx.Create(&existing).Error; err != nil {
+        // Another request beat us, fetch it
+        tx.Where("job_id = ?", jobID).First(&existing)
+      }
+    }
 
     // Don't downgrade
     if stageRank[stage] <= stageRank[existing.Stage] {
@@ -80,5 +88,20 @@ func (r *JobStatsRepository) AddNote(jobID uint, content string) error {
 }
 
 func (r *JobStatsRepository) DeleteNote(noteID uint) error {
-	return r.db.Delete(&models.JobNote{}, noteID).Error
+  return r.db.Delete(&models.JobNote{}, noteID).Error
+}
+
+func (r *JobStatsRepository) GetJobsByStages(stages []models.JobStage) map[models.JobStage][]models.Job {
+  result := make(map[models.JobStage][]models.Job)
+  for _, stage := range stages {
+    var jobs []models.Job
+    r.db.Model(&models.Job{}).
+      Select("jobs.id, jobs.job_id, jobs.position, jobs.company, jobs.company_logo, jobs.location, jobs.ago_time").
+      Joins("INNER JOIN job_stats ON job_stats.job_id = jobs.id").
+      Where("job_stats.stage = ?", stage).
+      Order("job_stats.updated_at DESC").
+      Find(&jobs)
+    result[stage] = jobs
+  }
+  return result
 }

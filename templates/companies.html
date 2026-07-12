@@ -39,7 +39,7 @@
                 <div class="d-flex align-items-center gap-3">
                     {{if .Logo}}
                     {{if .Url}}<a href="{{.Url}}" target="_blank">{{end}}
-                    <img src="{{.Logo}}" alt="{{.Name}}" class="rounded" style="width: 48px; height: 48px; object-fit: contain;">
+                    <img src="{{.Logo}}" alt="{{.Name}}" loading="lazy" class="rounded" style="width: 48px; height: 48px; object-fit: contain;">
                     {{if .Url}}</a>{{end}}
                     {{else}}
                     <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">

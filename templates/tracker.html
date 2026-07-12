@@ -1,0 +1,142 @@
+{{define "title"}}Job Tracker{{end}}
+{{define "content"}}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Job Tracker</h2>
+</div>
+<div class="d-flex gap-3 overflow-auto pb-3" style="min-height: 80vh;">
+    <!-- Draft Column -->
+    <div class="flex-shrink-0" style="width: 320px;">
+        <div class="rounded-3 p-3 h-100" style="background: var(--bs-tertiary-bg);">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle" style="width: 10px; height: 10px; background: #f59e0b;"></div>
+                    <span class="fw-semibold">Draft</span>
+                </div>
+                <span class="badge bg-body-secondary rounded-pill" id="draft-count">{{len .DraftJobs}}</span>
+            </div>
+            <div class="d-flex flex-column gap-2 sortable-column" id="col-draft" data-stage="draft" style="min-height: 100px; max-height: 70vh; overflow-y: auto;">
+                {{range .DraftJobs}}
+                <div class="card border-0 shadow-sm rounded-3 sortable-card" data-id="{{.ID}}" style="cursor:grab;" onclick="viewJD({{.ID}})">
+                    <div class="card-body p-3">
+                        <p class="fw-semibold mb-1 small">{{.Position}}</p>
+                        <div class="d-flex align-items-center gap-2">
+                            {{if .CompanyLogo}}<img src="{{.CompanyLogo}}" style="width:16px; height:16px; border-radius:3px; object-fit:contain;">{{end}}
+                            <span class="text-muted small">{{.Company}}</span>
+                        </div>
+                        {{if .Location}}<p class="text-muted small mb-0 mt-1"><i class="bi bi-geo-alt" style="font-size:0.7rem;"></i> {{.Location}}</p>{{end}}
+                    </div>
+                </div>
+                {{else}}
+                <div class="text-center py-4 empty-state">
+                    <i class="bi bi-inbox text-muted" style="font-size: 1.5rem;"></i>
+                    <p class="text-muted small mt-2 mb-0">No jobs in draft</p>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+
+    <!-- Applied Column -->
+    <div class="flex-shrink-0" style="width: 320px;">
+        <div class="rounded-3 p-3 h-100" style="background: var(--bs-tertiary-bg);">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle" style="width: 10px; height: 10px; background: #22c55e;"></div>
+                    <span class="fw-semibold">Applied</span>
+                </div>
+                <span class="badge bg-body-secondary rounded-pill" id="applied-count">{{len .AppliedJobs}}</span>
+            </div>
+            <div class="d-flex flex-column gap-2 sortable-column" id="col-applied" data-stage="applied" style="min-height: 100px; max-height: 70vh; overflow-y: auto;">
+                {{range .AppliedJobs}}
+                <div class="card border-0 shadow-sm rounded-3 sortable-card" data-id="{{.ID}}" style="cursor:grab;" onclick="viewJD({{.ID}})">
+                    <div class="card-body p-3">
+                        <p class="fw-semibold mb-1 small">{{.Position}}</p>
+                        <div class="d-flex align-items-center gap-2">
+                            {{if .CompanyLogo}}<img src="{{.CompanyLogo}}" style="width:16px; height:16px; border-radius:3px; object-fit:contain;">{{end}}
+                            <span class="text-muted small">{{.Company}}</span>
+                        </div>
+                        {{if .Location}}<p class="text-muted small mb-0 mt-1"><i class="bi bi-geo-alt" style="font-size:0.7rem;"></i> {{.Location}}</p>{{end}}
+                    </div>
+                </div>
+                {{else}}
+                <div class="text-center py-4 empty-state">
+                    <i class="bi bi-inbox text-muted" style="font-size: 1.5rem;"></i>
+                    <p class="text-muted small mt-2 mb-0">No jobs applied</p>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+
+    <!-- Rejected Column -->
+    <div class="flex-shrink-0" style="width: 320px;">
+        <div class="rounded-3 p-3 h-100" style="background: var(--bs-tertiary-bg);">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle" style="width: 10px; height: 10px; background: #ef4444;"></div>
+                    <span class="fw-semibold">Rejected</span>
+                </div>
+                <span class="badge bg-body-secondary rounded-pill" id="rejected-count">{{len .RejectedJobs}}</span>
+            </div>
+            <div class="d-flex flex-column gap-2 sortable-column" id="col-rejected" data-stage="rejected" style="min-height: 100px; max-height: 70vh; overflow-y: auto;">
+                {{range .RejectedJobs}}
+                <div class="card border-0 shadow-sm rounded-3 sortable-card" data-id="{{.ID}}" style="cursor:grab;" onclick="viewJD({{.ID}})">
+                    <div class="card-body p-3">
+                        <p class="fw-semibold mb-1 small">{{.Position}}</p>
+                        <div class="d-flex align-items-center gap-2">
+                            {{if .CompanyLogo}}<img src="{{.CompanyLogo}}" style="width:16px; height:16px; border-radius:3px; object-fit:contain;">{{end}}
+                            <span class="text-muted small">{{.Company}}</span>
+                        </div>
+                        {{if .Location}}<p class="text-muted small mb-0 mt-1"><i class="bi bi-geo-alt" style="font-size:0.7rem;"></i> {{.Location}}</p>{{end}}
+                    </div>
+                </div>
+                {{else}}
+                <div class="text-center py-4 empty-state">
+                    <i class="bi bi-inbox text-muted" style="font-size: 1.5rem;"></i>
+                    <p class="text-muted small mt-2 mb-0">No jobs rejected</p>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+</div>
+
+{{template "jd-modal" .}}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.sortable-column').forEach(col => {
+        new Sortable(col, {
+            group: 'tracker',
+            animation: 150,
+            ghostClass: 'opacity-50',
+            dragClass: 'shadow-lg',
+            filter: '.empty-state',
+            onEnd: function(evt) {
+                const cardEl = evt.item;
+                const jobId = cardEl.dataset.id;
+                const newStage = evt.to.dataset.stage;
+
+                // Remove empty states from target
+                const emptyState = evt.to.querySelector('.empty-state');
+                if (emptyState) emptyState.remove();
+
+                // Update stage via API
+                fetch(`/api/v1/internal/jobs/${jobId}/stage`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({stage: newStage})
+                });
+
+                // Update counts
+                document.querySelectorAll('.sortable-column').forEach(c => {
+                    const stage = c.dataset.stage;
+                    const count = c.querySelectorAll('.sortable-card').length;
+                    document.getElementById(stage + '-count').textContent = count;
+                });
+            }
+        });
+    });
+});
+</script>
+{{end}}

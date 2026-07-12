@@ -1,0 +1,42 @@
+{{define "jd-modal"}}
+<!-- JD Modal -->
+<div class="modal fade" id="jdModal" tabindex="-1">
+    <div class="modal-dialog modal-fullscreen-md-down modal-xl modal-dialog-centered" style="max-height: 90vh;">
+        <div class="modal-content" style="height: 90vh; border-radius: 12px;">
+            <div class="modal-header border-bottom">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg me-1"></i>Close
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm ms-2" onclick="refreshJD()" title="Refetch JD">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+                <div class="text-center flex-grow-1">
+                    <h4 class="fw-bold mb-0" id="jd-modal-title"></h4>
+                    <p class="text-muted mb-0" id="jd-modal-subtitle"></p>
+                </div>
+                <a href="#" id="jd-modal-apply" target="_blank" class="btn btn-primary btn-sm ms-2" onclick="showAppliedConfirm()">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Apply on LinkedIn
+                </a>
+                <div class="d-none ms-2" id="jd-applied-confirm">
+                    <span class="small me-2">Did you apply?</span>
+                    <button class="btn btn-sm btn-success me-1" onclick="confirmApplied(true)">Yes</button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="confirmApplied(false)">No</button>
+                </div>
+            </div>
+            <div class="modal-body overflow-auto position-relative" id="jd-modal-body">
+                <button class="btn btn-outline-secondary position-absolute top-50 start-0 ms-2 rounded-circle p-2" id="jd-prev-btn" onclick="navigateJD(-1)" style="z-index: 1060; width: 40px; height: 40px; transform: translateY(-50%);">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <button class="btn btn-outline-secondary position-absolute top-50 end-0 me-2 rounded-circle p-2" id="jd-next-btn" onclick="navigateJD(1)" style="z-index: 1060; width: 40px; height: 40px; transform: translateY(-50%);">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+                <div class="text-center py-5" id="jd-modal-loading">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="text-muted mt-2">Loading job description...</p>
+                </div>
+                <div id="jd-modal-content" class="d-none mx-5"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

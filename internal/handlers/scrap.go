@@ -80,7 +80,7 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 			resp, err := h.crawler.GetLinkedinJobList(&crawlJob, int(pageNo), 0)
 			if err != nil {
 				log.Printf("[SCRAPER] ERROR: page %d config id=%d: %v", pageNo, crawlJob.ID, err)
-				h.scrapStatsRepo.Fail(scrapStats, err.Error(), pageNo, totalJobsFound, totalJobsSaved)
+				h.scrapStatsRepo.Fail(scrapStats, err.Error(), pageNo, totalJobsSaved, totalJobsFound)
 				repository.LogError("scraper", err, fmt.Sprintf("config_id=%d page=%d", crawlJob.ID, pageNo))
 				break
 			}
@@ -117,7 +117,7 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 					totalJobsSaved += int(savedCount)
 					scrapStats.JobsSaved = totalJobsSaved
 					scrapStats.JobsFound = totalJobsFound
-					scrapStats.PagesScraped = pageNo
+					scrapStats.PagesScraped = pageNo-1
 					err := h.scrapStatsRepo.SaveProgress(scrapStats)
 					if err != nil {
 						log.Printf("[SCRAPER] ERROR: prgress  failed config id=%d page=%d: %v", configID, page, err)
@@ -276,9 +276,11 @@ func (h *JobScraperHandler) ScrapSingleJdHandler(w http.ResponseWriter, r *http.
 			http.StatusBadRequest)
 		return
 	}
-	var wg sync.WaitGroup
-	h.ScrapSingleJd(job.JobId, &wg)
-	wg.Wait()
+	err = h.ScrapSingleJd(job.JobId)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Cannot fetch jd for job with id %s", jobId),
+			http.StatusBadGateway)
+	}
 	respondJSON(w, http.StatusOK, map[string]string{
 		"message": fmt.Sprintf("Detail fetch successfull for job_id=%s", jobId),
 	})
@@ -287,40 +289,38 @@ func (h *JobScraperHandler) ScrapSingleJdHandler(w http.ResponseWriter, r *http.
 }
 
 func (h *JobScraperHandler) StartJdScrapHandler(w http.ResponseWriter, r *http.Request) {
-	h.StartJdScrap()
-}
-
-func (h *JobScraperHandler) StartJdScrap() {
 	jobs, err := h.jobRepo.FindUnfetchedDetails()
 	if err != nil {
 
 	}
 	var wg sync.WaitGroup
 	for _, job := range jobs {
-		h.ScrapSingleJd(job.JobId, &wg)
+		wg.Add(1)
+		go func(jobId string) {
+			defer wg.Done()
+			h.ScrapSingleJd(job.JobId)
+		}(job.JobId)
 	}
 	wg.Wait()
 }
 
-func (h *JobScraperHandler) ScrapSingleJd(jobId string, wg *sync.WaitGroup) {
+
+func (h *JobScraperHandler) ScrapSingleJd(jobId string) (error) {
 
 	html, err := h.crawler.GetJobDetails(jobId, 0)
 	if err != nil {
-		return
+		return err
 		// log and save error in db and continue
 	}
 
-	wg.Add(1)
-	go func(html []byte, jobId string) {
-		defer wg.Done()
-		jd, err := h.crawler.ParseJobDetails(html)
-		if err != nil {
-			// log error and continue parsing with the next job
-			return
-		}
-		if err := h.jobRepo.SaveJobDetails(jobId, jd); err != nil {
-			return
-		}
-  }(html, jobId)
+	jd, err := h.crawler.ParseJobDetails(html)
+	if err != nil {
+		// log error and continue parsing with the next job
+		return err
+	}
+	if err := h.jobRepo.SaveJobDetails(jobId, jd); err != nil {
+		return err
+	}
+	return nil
 }
 

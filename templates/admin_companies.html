@@ -23,6 +23,7 @@
     </div>
 </div>
 
+{{$query := .Query}}
 {{if .Companies}}
 <div class="table-responsive">
     <table class="table table-hover align-middle bg-white rounded shadow-sm">
@@ -41,7 +42,7 @@
             <tr class="{{if .Blocked}}table-danger{{end}}">
                 <td>
                     {{if .Logo}}
-                    <img src="{{.Logo}}" alt="{{.Name}}" class="rounded" style="width: 32px; height: 32px; object-fit: contain;">
+                    <img src="{{.Logo}}" alt="{{.Name}}" loading="lazy" class="rounded" style="width: 32px; height: 32px; object-fit: contain;">
                     {{else}}
                     <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="bi bi-building text-muted"></i>
@@ -53,7 +54,7 @@
                     {{if .Url}}<a href="{{.Url}}" target="_blank" class="ms-1 text-muted"><i class="bi bi-box-arrow-up-right small"></i></a>{{end}}
                 </td>
                 <td>
-                    <form method="POST" action="/admin/companies/{{.ID}}" class="d-inline">
+                    <form method="POST" action="/admin/companies/{{.ID}}?q={{$query}}" class="d-inline">
                         <input type="hidden" name="action" value="type">
                         <select name="type" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
                             <option value="" {{if and (not .IsProductBased) (not .IsServiceBased) (not .IsJobBoard)}}selected{{end}}>Unclassified</option>
@@ -73,14 +74,14 @@
                     <span class="badge bg-success-subtle text-success">Active</span>
                     {{end}}
                 </td>
-                <td class="text-end">
-                    <form method="POST" action="/admin/companies/{{.ID}}" class="d-inline">
+                <td class="text-end text-nowrap">
+                    <form method="POST" action="/admin/companies/{{.ID}}?q={{$query}}" class="d-inline">
                         <input type="hidden" name="action" value="toggle">
-                        <button type="submit" class="btn btn-sm {{if .Blocked}}btn-outline-success{{else}}btn-outline-warning{{end}}">
+                        <button type="submit" class="btn btn-sm {{if .Blocked}}btn-outline-success{{else}}btn-outline-warning{{end}}" style="width: 90px;">
                             {{if .Blocked}}<i class="bi bi-check-lg me-1"></i>Unblock{{else}}<i class="bi bi-slash-circle me-1"></i>Block{{end}}
                         </button>
                     </form>
-                    <form method="POST" action="/admin/companies/{{.ID}}" class="d-inline ms-1">
+                    <form method="POST" action="/admin/companies/{{.ID}}?q={{$query}}" class="d-inline ms-1">
                         <input type="hidden" name="action" value="delete">
                         <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this company?')">
                             <i class="bi bi-trash"></i>
