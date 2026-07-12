@@ -14,9 +14,6 @@ A self-hosted LinkedIn job scraping and tracking application built with Go. Scra
 - **Admin Panel** — Configure scrapers, view run history, manage companies, error logs
 - **Dark Mode** — Toggle between light and dark themes (persisted in localStorage)
 
-## Screenshots
-
-<!-- Add screenshots here -->
 
 ## Tech Stack
 
