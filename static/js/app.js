@@ -173,7 +173,7 @@ function loadJD(id) {
             meta += '</div>';
 
             let jdHtml = job.raw_html || '<p class="text-muted">Fetching job description...</p>';
-            jdHtml = jdHtml.replace(/(\d+\+?\s*(?:-\s*\d+)?\s*(?:years?|yrs?))/gi, '<mark>$1</mark>');
+            jdHtml = jdHtml.replace(/(\d+\.?\d*\+?\s*(?:[-–—]\s*\d+\.?\d*|\s*to\s*\d+\.?\d*)?\s*(?:years?|yrs?))/gi, '<mark>$1</mark>');
             document.getElementById('jd-modal-content').innerHTML = info + badges + meta + '<div class="job-description">' + jdHtml + '</div>';
             document.getElementById('jd-modal-loading').classList.add('d-none');
             document.getElementById('jd-modal-content').classList.remove('d-none');
