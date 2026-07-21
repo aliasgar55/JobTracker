@@ -3,24 +3,41 @@
 <div class="modal fade" id="jdModal" tabindex="-1">
     <div class="modal-dialog modal-fullscreen-md-down modal-xl modal-dialog-centered" style="max-height: 90vh;">
         <div class="modal-content" style="height: 90vh; border-radius: 12px;">
-            <div class="modal-header border-bottom">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+            <div class="modal-header border-bottom flex-nowrap">
+                <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" data-bs-dismiss="modal">
                     <i class="bi bi-x-lg me-1"></i>Close
                 </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm ms-2" onclick="refreshJD()" title="Refetch JD">
+                <button type="button" class="btn btn-outline-secondary btn-sm ms-2 flex-shrink-0" onclick="refreshJD()" title="Refetch JD">
                     <i class="bi bi-arrow-clockwise"></i>
                 </button>
-                <div class="text-center flex-grow-1">
-                    <h4 class="fw-bold mb-0" id="jd-modal-title"></h4>
-                    <p class="text-muted mb-0" id="jd-modal-subtitle"></p>
+                <div class="text-center flex-grow-1 overflow-hidden px-2">
+                    <h4 class="fw-bold mb-0" id="jd-modal-title" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"></h4>
+                    <p class="text-muted mb-0 text-truncate" id="jd-modal-subtitle"></p>
                 </div>
-                <a href="#" id="jd-modal-apply" target="_blank" class="btn btn-primary btn-sm ms-2" onclick="showAppliedConfirm()">
-                    <i class="bi bi-box-arrow-up-right me-1"></i>Apply on LinkedIn
+                <a href="#" id="jd-modal-apply" target="_blank" class="btn btn-primary btn-sm ms-2 flex-shrink-0 text-nowrap" onclick="showAppliedConfirm()">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Apply
                 </a>
-                <div class="d-none ms-2" id="jd-applied-confirm">
-                    <span class="small me-2">Did you apply?</span>
+                <div class="d-none ms-2 flex-shrink-0 text-nowrap" id="jd-applied-confirm">
+                    <span class="small me-2">Applied?</span>
                     <button class="btn btn-sm btn-success me-1" onclick="confirmApplied(true)">Yes</button>
                     <button class="btn btn-sm btn-outline-secondary" onclick="confirmApplied(false)">No</button>
+                </div>
+                <div class="d-none ms-2 flex-shrink-0" id="jd-portal-select-wrap">
+                    <select id="jd-portal-select" class="form-select form-select-sm" style="width: 160px;" onchange="updatePortal(this.value)">
+                        <option value="">Portal...</option>
+                        <option value="workday">Workday</option>
+                        <option value="greenhouse">Greenhouse</option>
+                        <option value="lever">Lever</option>
+                        <option value="icims">iCIMS</option>
+                        <option value="taleo">Taleo</option>
+                        <option value="smartrecruiters">SmartRecruiters</option>
+                        <option value="bamboohr">BambooHR</option>
+                        <option value="ashby">Ashby</option>
+                        <option value="jazzhr">JazzHR</option>
+                        <option value="linkedin">LinkedIn Easy Apply</option>
+                        <option value="company_site">Company Site</option>
+                        <option value="other">Other</option>
+                    </select>
                 </div>
             </div>
             <div class="modal-body overflow-auto position-relative" id="jd-modal-body">

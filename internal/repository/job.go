@@ -30,7 +30,7 @@ func (r *JobRepository) FindAll() ([]models.Job, error) {
 
 func (r *JobRepository) FindByID(id uint) (*models.Job, error) {
   var job models.Job
-  err := r.db.Preload("Stats").First(&job, id).Error
+  err := r.db.Preload("Stats").Preload("ScraperRef").Preload("CompanyRef").First(&job, id).Error
   return &job, err
 }
 

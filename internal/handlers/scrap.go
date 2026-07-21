@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/ali/linkedin-jobs/internal/models"
 	"github.com/ali/linkedin-jobs/internal/repository"
@@ -117,7 +118,7 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 					totalJobsSaved += int(savedCount)
 					scrapStats.JobsSaved = totalJobsSaved
 					scrapStats.JobsFound = totalJobsFound
-					scrapStats.PagesScraped = pageNo-1
+					scrapStats.PagesScraped = pageNo - 1
 					err := h.scrapStatsRepo.SaveProgress(scrapStats)
 					if err != nil {
 						log.Printf("[SCRAPER] ERROR: prgress  failed config id=%d page=%d: %v", configID, page, err)
@@ -127,6 +128,7 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 			}(resp, crawlJob.ID, pageNo)
 
 			pageNo++
+			time.Sleep(time.Second)
 		}
 		log.Printf("[SCRAPER] Done fetching all pages for config id=%d", crawlJob.ID)
 	}
@@ -137,6 +139,7 @@ func (h *JobScraperHandler) runScraper(jobs []models.ScrapeParams) {
 
 func (h *JobScraperHandler) ScrapeConfig(w http.ResponseWriter, r *http.Request) {
 	params, _ := h.scrapRepo.FindAll()
+	success := r.URL.Query().Get("sccesss")
 
 	// Get latest stats for each param
 	statsMap := make(map[uint]models.ScrapeStats)
@@ -162,6 +165,7 @@ func (h *JobScraperHandler) ScrapeConfig(w http.ResponseWriter, r *http.Request)
 		"Stats":      statsMap,
 		"AllStats":   allStats,
 		"ParamNames": paramNames,
+		"Success":    success,
 	}
 	renderAdminTemplate(w, "admin.html", data)
 }
@@ -186,14 +190,7 @@ func (h *JobScraperHandler) CreateScrapeParams(w http.ResponseWriter, r *http.Re
 	}
 
 	h.scrapRepo.Create(&param)
-
-	params, _ := h.scrapRepo.FindAll()
-	data := map[string]any{
-		"ActivePage": "scrape-config",
-		"Params":     params,
-		"Success":    true,
-	}
-	renderAdminTemplate(w, "admin.html", data)
+	http.Redirect(w, r, "/admin/scrape-config?success=created", http.StatusSeeOther)
 }
 
 func (h *JobScraperHandler) ToggleScrapeParams(w http.ResponseWriter, r *http.Request) {
@@ -279,12 +276,12 @@ func (h *JobScraperHandler) ScrapSingleJdHandler(w http.ResponseWriter, r *http.
 	err = h.ScrapSingleJd(job.JobId)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Cannot fetch jd for job with id %s", jobId),
-			http.StatusBadGateway)
+			http.StatusBadRequest)
+		return
 	}
 	respondJSON(w, http.StatusOK, map[string]string{
 		"message": fmt.Sprintf("Detail fetch successfull for job_id=%s", jobId),
 	})
-
 
 }
 
@@ -304,8 +301,7 @@ func (h *JobScraperHandler) StartJdScrapHandler(w http.ResponseWriter, r *http.R
 	wg.Wait()
 }
 
-
-func (h *JobScraperHandler) ScrapSingleJd(jobId string) (error) {
+func (h *JobScraperHandler) ScrapSingleJd(jobId string) error {
 
 	html, err := h.crawler.GetJobDetails(jobId, 0)
 	if err != nil {
@@ -323,4 +319,3 @@ func (h *JobScraperHandler) ScrapSingleJd(jobId string) (error) {
 	}
 	return nil
 }
-

@@ -99,7 +99,9 @@ function loadJD(id) {
     document.getElementById('jd-modal-loading').classList.remove('d-none');
     document.getElementById('jd-modal-content').classList.add('d-none');
     document.getElementById('jd-applied-confirm').classList.add('d-none');
+    document.getElementById('jd-portal-select-wrap').classList.add('d-none');
     document.getElementById('jd-modal-apply').classList.remove('d-none');
+    document.getElementById('jd-portal-select').value = '';
     document.getElementById('jd-prev-btn').disabled = true;
     document.getElementById('jd-next-btn').disabled = true;
 
@@ -124,6 +126,11 @@ function loadJD(id) {
             currentLinkedInJobId = job.job_id;
             document.getElementById('jd-modal-subtitle').textContent = `${job.company} · ${job.location}`;
             document.getElementById('jd-modal-apply').href = job.job_url;
+
+            // Pre-populate portal from company
+            if (job.company_ref && job.company_ref.portal) {
+                document.getElementById('jd-portal-select').value = job.company_ref.portal;
+            }
 
             // Job info section (like the card)
             let info = '<div class="d-flex align-items-center gap-3 mb-3">';
@@ -170,10 +177,13 @@ function loadJD(id) {
             if (job.CreatedAt) {
                 meta += `<span class="ms-3">Added: ${new Date(job.CreatedAt).toLocaleString()}</span>`;
             }
+            if (job.scraper_ref && job.scraper_ref.title) {
+                meta += `<span class="ms-3">Scraper: ${job.scraper_ref.title}</span>`;
+            }
             meta += '</div>';
 
             let jdHtml = job.raw_html || '<p class="text-muted">Fetching job description...</p>';
-            jdHtml = jdHtml.replace(/(\d+\.?\d*\+?\s*(?:[-–—]\s*\d+\.?\d*|\s*to\s*\d+\.?\d*)?\s*(?:years?|yrs?))/gi, '<mark>$1</mark>');
+            jdHtml = jdHtml.replace(/(\d+\.?\d*\s*\+?\s*(?:[-–—]\s*\d+\.?\d*|\s*to\s*\d+\.?\d*)?\s*(?:years?|yrs?))/gi, '<mark>$1</mark>');
             document.getElementById('jd-modal-content').innerHTML = info + badges + meta + '<div class="job-description">' + jdHtml + '</div>';
             document.getElementById('jd-modal-loading').classList.add('d-none');
             document.getElementById('jd-modal-content').classList.remove('d-none');
@@ -182,7 +192,16 @@ function loadJD(id) {
             // If JD not fetched yet, trigger fetch and reload
             if (!job.is_details_fetched) {
                 fetch(`/api/v1/internal/scrap/${job.job_id}/detail`, { method: 'POST' })
-                    .then(() => loadJD(id));
+                    .then(res => {
+                        if (res.ok) {
+                            loadJD(id);
+                        } else {
+                            document.querySelector('.job-description').innerHTML = '<div class="alert alert-danger">Failed to fetch job description.</div>';
+                        }
+                    })
+                    .catch(() => {
+                        document.querySelector('.job-description').innerHTML = '<div class="alert alert-danger">Failed to fetch job description.</div>';
+                    });
             }
 
             // Check if draft — show "Did you apply?" at bottom
@@ -232,7 +251,22 @@ function confirmApplied(applied) {
     if (draftPrompt) draftPrompt.remove();
     if (applied) {
         updateStage('applied');
+        // Show portal selector
+        document.getElementById('jd-portal-select-wrap').classList.remove('d-none');
+        document.getElementById('jd-modal-apply').classList.add('d-none');
     }
+}
+
+function updatePortal(portal) {
+    if (!currentJobId || !portal) return;
+    fetch(`/api/v1/internal/jobs/${currentJobId}/portal`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({portal: portal})
+    });
+    // Hide dropdown after selection
+    document.getElementById('jd-portal-select-wrap').classList.add('d-none');
+    document.getElementById('jd-modal-apply').classList.remove('d-none');
 }
 
 function refreshJD() {

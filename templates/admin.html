@@ -1,21 +1,20 @@
 {{define "title"}}Admin - Scrape Config{{end}}
 {{define "content"}}
+{{if .Success}}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Scraper created successfully!
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{{end}}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h1 class="h2 fw-bold">Scrape Configuration</h1>
         <p class="text-muted mb-0">Manage scrapers and view run history.</p>
     </div>
-    <button class="btn btn-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#newScraperPanel">
+    <button class="btn btn-primary" type="button" onclick="openCreateScraper()">
         <i class="bi bi-plus-lg me-1"></i>New Scraper
     </button>
 </div>
-
-{{if .Success}}
-<div class="alert alert-success alert-dismissible fade show" role="alert">
-    <i class="bi bi-check-circle me-2"></i>Scrape job created successfully!
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-{{end}}
 
 <!-- Scrapers Cards -->
 <div class="row g-3 mb-4">
@@ -31,9 +30,9 @@
                         <h6 class="fw-bold mb-0 small">{{.Title}}</h6>
                     </div>
                     <div class="d-flex gap-1">
-                        <a href="/admin/scrape-config/{{.ID}}/edit" class="btn btn-sm btn-outline-primary" style="font-size: 0.7rem;">
+                        <button type="button" class="btn btn-sm btn-outline-primary" style="font-size: 0.7rem;" onclick="openEditScraper({{.ID}}, '{{.Title}}', '{{.Keyword}}', '{{.Location}}', '{{.GeoId}}', '{{.DateSincePosted}}', '{{.Salary}}', '{{.SortBy}}', '{{join .JobType ","}}', '{{join .RemoteFilter ","}}', '{{join .ExperienceLevel ","}}', '{{.HasVerification}}', '{{.Under10Applications}}')">
                             <i class="bi bi-pencil"></i>
-                        </a>
+                        </button>
                         <form method="POST" action="/admin/scrape-params/{{.ID}}/toggle" class="m-0">
                             <button type="submit" class="btn btn-sm {{if .Active}}btn-outline-danger{{else}}btn-outline-success{{end}}" style="font-size: 0.7rem;">
                                 {{if .Active}}Disable{{else}}Enable{{end}}
@@ -122,127 +121,55 @@
     </div>
 </div>
 
-<!-- New Scraper Offcanvas -->
+<!-- Scraper Offcanvas (Create & Edit) -->
 <div class="offcanvas offcanvas-end" tabindex="-1" id="newScraperPanel" style="width: 500px;">
     <div class="offcanvas-header border-bottom">
-        <h5 class="offcanvas-title fw-bold">New Scraper</h5>
+        <h5 class="offcanvas-title fw-bold" id="scraperPanelTitle">New Scraper</h5>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
     </div>
     <div class="offcanvas-body">
-        <form method="POST" action="/admin/scrape-params">
-            <div class="mb-3">
-                <label for="title" class="form-label fw-semibold">Title</label>
-                <input type="text" class="form-control" id="title" name="title" placeholder="e.g. Golang Remote Jobs" required>
-            </div>
-            <div class="row g-3 mb-3">
-                <div class="col-6">
-                    <label for="keyword" class="form-label fw-semibold">Keyword</label>
-                    <input type="text" class="form-control" id="keyword" name="keyword" placeholder="e.g. golang developer" required>
-                </div>
-                <div class="col-6">
-                    <label for="location" class="form-label fw-semibold">Location</label>
-                    <input type="text" class="form-control" id="location" name="location" placeholder="e.g. United States">
-                </div>
-            </div>
-            <div class="row g-3 mb-3">
-                <div class="col-6">
-                    <label for="geo_id" class="form-label fw-semibold">Geo ID</label>
-                    <input type="text" class="form-control" id="geo_id" name="geo_id" placeholder="e.g. 103644278">
-                </div>
-                <div class="col-6">
-                    <label for="date_since_posted" class="form-label fw-semibold">Date Posted</label>
-                    <select class="form-select" id="date_since_posted" name="date_since_posted">
-                        <option value="">Any time</option>
-                        <option value="r86400">Past 24 hours</option>
-                        <option value="r604800">Past week</option>
-                        <option value="r2592000">Past month</option>
-                    </select>
-                </div>
-            </div>
+        <form method="POST" action="/admin/scrape-params" id="scraperForm">
+            {{template "scraper-form" .}}
 
-            <hr class="my-3">
-
-            <div class="mb-3">
-                <label class="form-label fw-semibold">Job Type</label>
-                <div class="d-flex flex-wrap gap-2">
-                    <input type="checkbox" class="btn-check" id="jt-f" name="job_type" value="F">
-                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-f">Full-time</label>
-                    <input type="checkbox" class="btn-check" id="jt-p" name="job_type" value="P">
-                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-p">Part-time</label>
-                    <input type="checkbox" class="btn-check" id="jt-c" name="job_type" value="C">
-                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-c">Contract</label>
-                    <input type="checkbox" class="btn-check" id="jt-t" name="job_type" value="T">
-                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-t">Temporary</label>
-                    <input type="checkbox" class="btn-check" id="jt-i" name="job_type" value="I">
-                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-i">Internship</label>
-                </div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label fw-semibold">Work Mode</label>
-                <div class="d-flex flex-wrap gap-2">
-                    <input type="checkbox" class="btn-check" id="rf-1" name="remote_filter" value="1">
-                    <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-1">On-site</label>
-                    <input type="checkbox" class="btn-check" id="rf-2" name="remote_filter" value="2">
-                    <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-2">Remote</label>
-                    <input type="checkbox" class="btn-check" id="rf-3" name="remote_filter" value="3">
-                    <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-3">Hybrid</label>
-                </div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label fw-semibold">Experience Level</label>
-                <div class="d-flex flex-wrap gap-2">
-                    <input type="checkbox" class="btn-check" id="el-1" name="experience_level" value="1">
-                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-1">Internship</label>
-                    <input type="checkbox" class="btn-check" id="el-2" name="experience_level" value="2">
-                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-2">Entry level</label>
-                    <input type="checkbox" class="btn-check" id="el-3" name="experience_level" value="3">
-                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-3">Associate</label>
-                    <input type="checkbox" class="btn-check" id="el-4" name="experience_level" value="4">
-                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-4">Mid-Senior</label>
-                    <input type="checkbox" class="btn-check" id="el-5" name="experience_level" value="5">
-                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-5">Director</label>
-                    <input type="checkbox" class="btn-check" id="el-6" name="experience_level" value="6">
-                    <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-6">Executive</label>
-                </div>
-            </div>
-
-            <hr class="my-3">
-
-            <div class="row g-3 mb-3">
-                <div class="col-6">
-                    <label for="salary" class="form-label fw-semibold">Minimum Salary</label>
-                    <select class="form-select" id="salary" name="salary">
-                        <option value="">Any</option>
-                        <option value="1">$40,000+</option>
-                        <option value="2">$60,000+</option>
-                        <option value="3">$80,000+</option>
-                        <option value="4">$100,000+</option>
-                        <option value="5">$120,000+</option>
-                    </select>
-                </div>
-                <div class="col-6">
-                    <label for="sort_by" class="form-label fw-semibold">Sort By</label>
-                    <select class="form-select" id="sort_by" name="sort_by">
-                        <option value="R">Relevance</option>
-                        <option value="DD">Most Recent</option>
-                    </select>
-                </div>
-            </div>
-            <div class="mb-4">
-                <div class="form-check form-switch mb-2">
-                    <input class="form-check-input" type="checkbox" id="has_verification" name="has_verification" value="true">
-                    <label class="form-check-label" for="has_verification">Has Verification</label>
-                </div>
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="under_10" name="under_10_applications" value="true">
-                    <label class="form-check-label" for="under_10">Under 10 Applications</label>
-                </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary w-100">
+            <button type="submit" class="btn btn-primary w-100" id="scraperSubmitBtn">
                 <i class="bi bi-plus-circle me-2"></i>Create Scraper
             </button>
         </form>
     </div>
 </div>
+
+<script>
+function openCreateScraper() {
+    document.getElementById('scraperPanelTitle').textContent = 'New Scraper';
+    document.getElementById('scraperForm').action = '/admin/scrape-params';
+    document.getElementById('scraperSubmitBtn').innerHTML = '<i class="bi bi-plus-circle me-2"></i>Create Scraper';
+    document.getElementById('scraperForm').reset();
+    new bootstrap.Offcanvas(document.getElementById('newScraperPanel')).show();
+}
+
+function openEditScraper(id, title, keyword, location, geoId, datePosted, salary, sortBy, jobTypes, remoteFilters, expLevels, hasVerification, under10) {
+    document.getElementById('scraperPanelTitle').textContent = 'Edit Scraper';
+    document.getElementById('scraperForm').action = '/admin/scrape-params/' + id + '/edit';
+    document.getElementById('scraperSubmitBtn').innerHTML = '<i class="bi bi-check-circle me-2"></i>Update Scraper';
+    document.getElementById('scraperForm').reset();
+
+    document.getElementById('scraper-title').value = title;
+    document.getElementById('scraper-keyword').value = keyword;
+    document.getElementById('scraper-location').value = location;
+    document.getElementById('scraper-geo-id').value = geoId;
+    document.getElementById('scraper-date-posted').value = datePosted;
+    document.getElementById('scraper-salary').value = salary;
+    document.getElementById('scraper-sort-by').value = sortBy;
+
+    // Check job type checkboxes
+    if (jobTypes) jobTypes.split(',').forEach(v => { const el = document.querySelector(`input[name="job_type"][value="${v}"]`); if (el) el.checked = true; });
+    if (remoteFilters) remoteFilters.split(',').forEach(v => { const el = document.querySelector(`input[name="remote_filter"][value="${v}"]`); if (el) el.checked = true; });
+    if (expLevels) expLevels.split(',').forEach(v => { const el = document.querySelector(`input[name="experience_level"][value="${v}"]`); if (el) el.checked = true; });
+
+    document.getElementById('has_verification').checked = hasVerification === 'true';
+    document.getElementById('under_10').checked = under10 === 'true';
+
+    new bootstrap.Offcanvas(document.getElementById('newScraperPanel')).show();
+}
+</script>
 {{end}}

@@ -1,0 +1,110 @@
+{{define "scraper-form"}}
+<div class="mb-3">
+    <label for="title" class="form-label fw-semibold">Title</label>
+    <input type="text" class="form-control" id="scraper-title" name="title" placeholder="e.g. Golang Remote Jobs" required>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-6">
+        <label for="keyword" class="form-label fw-semibold">Keyword</label>
+        <input type="text" class="form-control" id="scraper-keyword" name="keyword" placeholder="e.g. golang developer" required>
+    </div>
+    <div class="col-6">
+        <label for="location" class="form-label fw-semibold">Location</label>
+        <input type="text" class="form-control" id="scraper-location" name="location" placeholder="e.g. United States">
+    </div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-6">
+        <label for="geo_id" class="form-label fw-semibold">Geo ID</label>
+        <input type="text" class="form-control" id="scraper-geo-id" name="geo_id" placeholder="e.g. 103644278">
+    </div>
+    <div class="col-6">
+        <label for="date_since_posted" class="form-label fw-semibold">Date Posted</label>
+        <select class="form-select" id="scraper-date-posted" name="date_since_posted">
+            <option value="">Any time</option>
+            <option value="r86400">Past 24 hours</option>
+            <option value="r604800">Past week</option>
+            <option value="r2592000">Past month</option>
+        </select>
+    </div>
+</div>
+
+<hr class="my-3">
+
+<div class="mb-3">
+    <label class="form-label fw-semibold">Job Type</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="checkbox" class="btn-check" id="jt-f" name="job_type" value="F">
+        <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-f">Full-time</label>
+        <input type="checkbox" class="btn-check" id="jt-p" name="job_type" value="P">
+        <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-p">Part-time</label>
+        <input type="checkbox" class="btn-check" id="jt-c" name="job_type" value="C">
+        <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-c">Contract</label>
+        <input type="checkbox" class="btn-check" id="jt-t" name="job_type" value="T">
+        <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-t">Temporary</label>
+        <input type="checkbox" class="btn-check" id="jt-i" name="job_type" value="I">
+        <label class="btn btn-outline-primary btn-sm rounded-pill" for="jt-i">Internship</label>
+    </div>
+</div>
+<div class="mb-3">
+    <label class="form-label fw-semibold">Work Mode</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="checkbox" class="btn-check" id="rf-1" name="remote_filter" value="1">
+        <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-1">On-site</label>
+        <input type="checkbox" class="btn-check" id="rf-2" name="remote_filter" value="2">
+        <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-2">Remote</label>
+        <input type="checkbox" class="btn-check" id="rf-3" name="remote_filter" value="3">
+        <label class="btn btn-outline-success btn-sm rounded-pill" for="rf-3">Hybrid</label>
+    </div>
+</div>
+<div class="mb-3">
+    <label class="form-label fw-semibold">Experience Level</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="checkbox" class="btn-check" id="el-1" name="experience_level" value="1">
+        <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-1">Internship</label>
+        <input type="checkbox" class="btn-check" id="el-2" name="experience_level" value="2">
+        <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-2">Entry level</label>
+        <input type="checkbox" class="btn-check" id="el-3" name="experience_level" value="3">
+        <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-3">Associate</label>
+        <input type="checkbox" class="btn-check" id="el-4" name="experience_level" value="4">
+        <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-4">Mid-Senior</label>
+        <input type="checkbox" class="btn-check" id="el-5" name="experience_level" value="5">
+        <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-5">Director</label>
+        <input type="checkbox" class="btn-check" id="el-6" name="experience_level" value="6">
+        <label class="btn btn-outline-secondary btn-sm rounded-pill" for="el-6">Executive</label>
+    </div>
+</div>
+
+<hr class="my-3">
+
+<div class="row g-3 mb-3">
+    <div class="col-6">
+        <label for="salary" class="form-label fw-semibold">Minimum Salary</label>
+        <select class="form-select" id="scraper-salary" name="salary">
+            <option value="">Any</option>
+            <option value="1">$40,000+</option>
+            <option value="2">$60,000+</option>
+            <option value="3">$80,000+</option>
+            <option value="4">$100,000+</option>
+            <option value="5">$120,000+</option>
+        </select>
+    </div>
+    <div class="col-6">
+        <label for="sort_by" class="form-label fw-semibold">Sort By</label>
+        <select class="form-select" id="scraper-sort-by" name="sort_by">
+            <option value="R">Relevance</option>
+            <option value="DD">Most Recent</option>
+        </select>
+    </div>
+</div>
+<div class="mb-4">
+    <div class="form-check form-switch mb-2">
+        <input class="form-check-input" type="checkbox" id="has_verification" name="has_verification" value="true">
+        <label class="form-check-label" for="has_verification">Has Verification</label>
+    </div>
+    <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="under_10" name="under_10_applications" value="true">
+        <label class="form-check-label" for="under_10">Under 10 Applications</label>
+    </div>
+</div>
+{{end}}
